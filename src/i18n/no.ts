@@ -1,5 +1,5 @@
 const no = {
-  elkrafttorget: { home: "ElKraftTorget – en gratis møteplass for overskuddsmateriell, restpartier og etterspørsler i elkraftbransjen." },
+  elkrafttorget: { home: "En markedsplass for overskuddsmateriell, restpartier og etterspørsler i elkraftbransjen. Gratis annonsering i introduksjonsperioden." },
   header: {
     nav: {
       home: "Hjem",
