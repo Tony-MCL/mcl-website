@@ -6,7 +6,7 @@ const assetBase = import.meta.env.BASE_URL || "/";
 
 const copy = {
   no: {
-    eyebrow: "NY BRANSJEMARKEDSPLASS · UNDER UTVIKLING",
+    eyebrow: "NY BRANSJEMARKEDSPLASS · UNDER TESTING",
     intro: "En møteplass for bedrifter innen elkraft, energi og tilknyttet industri. Her kan virksomheter tilby overskuddsmateriell, restpartier og tilgjengelige komponenter – eller etterlyse det de trenger.",
     free: "Gratis annonsering ved lansering", direct: "Direkte kontakt mellom bedrifter", noFees: "Ingen salgsprovisjon",
     pointTitle: "La verdifullt materiell komme til nytte",
@@ -19,13 +19,14 @@ const copy = {
     benefitBody: "Overskuddsmateriell representerer både verdi og ressurser. Ved å synliggjøre det som allerede finnes, vil vi gjøre det lettere å utforske alternativer til nyanskaffelser og åpne for ombruk og rehabilitering når materiellet er egnet.",
     processTitle: "En møteplass, ikke en mellommann",
     processBody: "ElKraftTorget formidler kontakt. Pris, teknisk egnethet, dokumentasjon, eventuell kontroll, transport og betaling avtales og håndteres direkte mellom bedriftene. ElKraftTorget er ikke part i handelen.",
-    launchTitle: "ElKraftTorget er på vei",
-    launchBody: "Vi bygger tjenesten nå. Denne siden oppdateres med lenker til Google Play og App Store når appene er publisert. Vil du vite mer eller bidra med innspill før lansering?",
-    contact: "Ta kontakt", contactNote: "Inntil egen kontaktadresse er opprettet, bruker vi Morning Coffee Labs sin vanlige e-postadresse.",
+    launchTitle: "ElKraftTorget lanseres 4. januar 2027",
+    launchBody: "Markedsplassen er ferdig utviklet og testkjøres frem mot lanseringen 4. januar 2027. Tjenesten lanseres på nett. Mobilapper er også planlagt, men lanseringsdatoen for disse er foreløpig ikke fastsatt.",
+    website: "Besøk ElKraftTorget", websiteNote: "Følg nedtellingen til lanseringen på",
+    contact: "Ta kontakt", contactNote: "Spørsmål eller innspill? Kontakt oss på",
     madeBy: "Et initiativ fra Morning Coffee Labs",
   },
   en: {
-    eyebrow: "NEW INDUSTRY MARKETPLACE · IN DEVELOPMENT",
+    eyebrow: "NEW INDUSTRY MARKETPLACE · IN TESTING",
     intro: "A marketplace for companies in electrical power, energy and related industries. Businesses can offer surplus equipment, leftover stock and available components – or post requests for what they need.",
     free: "Free listings at launch", direct: "Direct business-to-business contact", noFees: "No sales commission",
     pointTitle: "Put valuable equipment to work",
@@ -38,9 +39,10 @@ const copy = {
     benefitBody: "Surplus equipment represents both value and resources. By making existing stock visible, we want to help companies explore alternatives to buying new, and enable reuse or refurbishment where suitable.",
     processTitle: "A meeting place, not a middleman",
     processBody: "ElKraftTorget connects companies. Price, technical suitability, documentation, inspection where relevant, shipping and payment are arranged directly between them. ElKraftTorget is not a party to transactions.",
-    launchTitle: "ElKraftTorget is coming",
-    launchBody: "The service is under development. This page will be updated with Google Play and App Store links when the apps are released. Want to know more or share feedback before launch?",
-    contact: "Get in touch", contactNote: "Until a dedicated contact address is ready, we use the main Morning Coffee Labs email.",
+    launchTitle: "ElKraftTorget launches on 4 January 2027",
+    launchBody: "The marketplace is fully developed and is being tested ahead of its launch on 4 January 2027. The service will launch on the web. Mobile apps are also planned, but their release date has not yet been set.",
+    website: "Visit ElKraftTorget", websiteNote: "Follow the countdown to launch at",
+    contact: "Get in touch", contactNote: "Questions or feedback? Contact us at",
     madeBy: "An initiative from Morning Coffee Labs",
   },
 } as const;
@@ -91,8 +93,12 @@ const ElKraftTorgetPage: React.FC = () => {
       <section className="ekt-section ekt-launch" aria-labelledby="ekt-launch-heading">
         <img src={`${assetBase}elkrafttorget_icon_light.png`} alt="" aria-hidden="true" />
         <div><h2 id="ekt-launch-heading">{c.launchTitle}</h2><p>{c.launchBody}</p>
-          <a className="ekt-contact" href="mailto:post@morningcoffeelabs.no?subject=ElKraftTorget">{c.contact} <span aria-hidden="true">↗</span></a>
-          <small>{c.contactNote}</small>
+          <p>{c.websiteNote} <a href="https://www.elkrafttorget.no" target="_blank" rel="noopener noreferrer">www.elkrafttorget.no</a>.</p>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: ".75rem", justifyContent: "center" }}>
+            <a className="ekt-contact" href="https://www.elkrafttorget.no" target="_blank" rel="noopener noreferrer">{c.website} <span aria-hidden="true">↗</span></a>
+            <a className="ekt-contact" href="mailto:elkrafttorget@morningcoffeelabs.no?subject=ElKraftTorget">{c.contact} <span aria-hidden="true">↗</span></a>
+          </div>
+          <small>{c.contactNote} <a href="mailto:elkrafttorget@morningcoffeelabs.no">elkrafttorget@morningcoffeelabs.no</a>.</small>
         </div>
       </section>
       <p className="ekt-credit">{c.madeBy}</p>
