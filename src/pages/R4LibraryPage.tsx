@@ -425,7 +425,7 @@ export default function R4LibraryPage() {
             <input required maxLength={120} value={title} onChange={e => setTitle(e.target.value)} />
           </label>
           <label>{l("Signature (optional)", "Signatur (valgfritt)")}
-            <input maxLength={60} value={signature} onChange={e => setSignature(e.target.value)} placeholder="Hobbit" />
+            <input maxLength={60} value={signature} onChange={e => setSignature(e.target.value)} placeholder={l("Your Alias", "Ditt alias")} />
             <small>{l("Your signature is public and searchable. Use a nickname, not private contact information. Signatures are not unique or verified.", "Signaturen vises offentlig og er søkbar. Bruk et kallenavn, ikke privat kontaktinformasjon. Signaturer er ikke unike eller verifiserte.")}</small>
           </label>
           <label>{l("Message language", "Meldingsspråk")}
