@@ -10,6 +10,7 @@ const en = {
       solutions: "Solutions",
       ideas: "Ideas",
       challenges: "Challenges",
+      workshop: "Workshop",
     },
     theme: {
       ariaToLight: "Switch to light mode",

@@ -10,6 +10,7 @@ const no = {
       solutions: "Løsninger",
       ideas: "Idéer",
       challenges: "Utfordringer",
+      workshop: "Verksted",
     },
     theme: {
       ariaToLight: "Bytt til lys modus",
