@@ -8,13 +8,38 @@ const languages = new Set(["ar","zh","cs","da","de","en","es","fi","fr","el","hi
 async function digest(value) {
   return new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)));
 }
+// Firebase validates the ID token via its own account lookup endpoint.
+// Authorization requires a server-configured, exact Firebase UID.
+const firebaseProject = "mcl-website-8fcca";
+const adminEmail = "morningcoffeelabs@gmail.com";
 async function admin(request, env) {
   const header = request.headers.get("Authorization") || "";
-  if (!env.R4_ADMIN_KEY || !header.startsWith("Bearer ") || header.length > 512) return false;
-  const a = await digest(header.slice(7)), b = await digest(env.R4_ADMIN_KEY);
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
-  return diff === 0;
+  if (!env.R4_FIREBASE_ADMIN_UID || !env.R4_FIREBASE_API_KEY ||
+      !header.startsWith("Bearer ") || header.length > 8192) return false;
+  const token = header.slice(7);
+  try {
+    const segments = token.split(".");
+    if (segments.length !== 3 || segments.some(part => !/^[A-Za-z0-9_-]+$/.test(part))) return false;
+    // Reject obviously wrong project, subject or time before calling Firebase.
+    // The decoded claims alone NEVER grant access.
+    const payload = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(segments[1].replace(/-/g, "+").replace(/_/g, "/")), char => char.charCodeAt(0))));
+    const now = Math.floor(Date.now() / 1000);
+    if (payload.aud !== firebaseProject || payload.iss !== "https://securetoken.google.com/" + firebaseProject ||
+        payload.sub !== env.R4_FIREBASE_ADMIN_UID || !Number.isFinite(payload.exp) || payload.exp <= now ||
+        !Number.isFinite(payload.iat) || payload.iat > now + 60 || !Number.isFinite(payload.auth_time) || payload.auth_time > now + 60) return false;
+    const endpoint = new URL("https://identitytoolkit.googleapis.com/v1/accounts:lookup");
+    endpoint.searchParams.set("key", env.R4_FIREBASE_API_KEY);
+    const response = await fetch(endpoint, {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({idToken: token}), signal: AbortSignal.timeout(10000),
+    });
+    if (!response.ok) return false;
+    const result = await response.json();
+    const account = Array.isArray(result.users) && result.users.length === 1 ? result.users[0] : null;
+    if (!account || account.localId !== env.R4_FIREBASE_ADMIN_UID || account.email !== adminEmail || account.disabled === true) return false;
+    if (account.validSince && (!Number.isFinite(Number(account.validSince)) || payload.auth_time < Number(account.validSince))) return false;
+    return true;
+  } catch { return false; }
 }
 async function verify(token, env, url) {
   if (!env.R4_TURNSTILE_SECRET || !token || token.length > 2048) return false;

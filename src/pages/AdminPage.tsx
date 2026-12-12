@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import {
   onAuthStateChanged,
   signInWithEmailAndPassword,
@@ -247,7 +248,7 @@ const AdminPage: React.FC = () => {
         <section style={cardStyle}>
           <h1 style={{ marginTop: 0 }}>Admin</h1>
           <p style={{ opacity: 0.76 }}>
-            Logg inn for å se statistikk for MCL-nettsiden.
+            Logg inn for å administrere MCL-nettsiden og se statistikk.
           </p>
 
           <form onSubmit={handleLogin} style={{ display: "grid", gap: "0.9rem" }}>
@@ -322,6 +323,12 @@ const AdminPage: React.FC = () => {
             Logg ut
           </button>
         </div>
+      </section>
+
+      <section style={{ ...cardStyle, marginBottom: "1rem" }}>
+        <h2 style={{ marginTop: 0 }}>R4 Community Message Library</h2>
+        <p>Godkjenn brukerbidrag, publiser egne meldinger og administrer meldinger, mapper og signaturer.</p>
+        <Link className="primary-button" to="/r4/library?manage=1">Åpne moderatorgrensesnitt</Link>
       </section>
 
       <AnalyticsSection

@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useI18n } from "../i18n/useI18n";
+import { onAuthStateChanged, type User } from "firebase/auth";
+import { auth } from "../firebase";
 import "./R4LibraryPage.css";
 
 type Message = { id: string; title: string; text: string; language: string; publishedAt: string; signature: string };
@@ -53,10 +55,10 @@ function loadTurnstile(): Promise<Turnstile> {
   }
   return turnstileLoading;
 }
-async function api<T>(action: string, body?: object, key?: string): Promise<T> {
+async function api<T>(action: string, body?: object, user?: User): Promise<T> {
   const headers: Record<string, string> = {};
   if (body) headers["Content-Type"] = "application/json";
-  if (key) headers.Authorization = "Bearer " + key;
+  if (user) headers.Authorization = "Bearer " + await user.getIdToken();
   const response = await fetch(apiPath + "?action=" + encodeURIComponent(action), {
     method: body ? "POST" : "GET", headers, body: body ? JSON.stringify(body) : undefined,
     cache: "no-store",
@@ -159,15 +161,15 @@ export default function R4LibraryPage() {
   const [feedback, setFeedback] = useState("");
   const [error, setError] = useState("");
   const [copyStatus, setCopyStatus] = useState("");
-  const [keyInput, setKeyInput] = useState("");
-  const [adminKey, setAdminKey] = useState("");
+  const [adminUser, setAdminUser] = useState<User | null>(null);
+  const [adminChecked, setAdminChecked] = useState(false);
   const [pending, setPending] = useState<Pending[]>([]);
   const [adminError, setAdminError] = useState("");
   const [adminBusy, setAdminBusy] = useState(false);
   const [editing, setEditing] = useState<EditTarget | null>(null);
   const [editError, setEditError] = useState("");
   const [editBusy, setEditBusy] = useState(false);
-  const isAdmin = manage && !!adminKey;
+  const isAdmin = manage && !!adminUser;
   const folders = catalogue?.folders || [];
   const siteKey = catalogue?.siteKey || "";
   const categoryName = (id: string) => { const cat = categories.find(item => item[0] === id); return cat ? l(cat[1], cat[2]) : id; };
@@ -214,7 +216,25 @@ export default function R4LibraryPage() {
   }
   useEffect(() => { void refresh(); }, []);
   useEffect(() => {
-    if (!manage) { setAdminKey(""); setKeyInput(""); setPending([]); setAdminError(""); setEditing(null); setShowForm(false); }
+    setAdminUser(null); setAdminChecked(false); setPending([]); setAdminError(""); setEditing(null); setShowForm(false);
+    if (!manage) return;
+    let active = true;
+    let generation = 0;
+    const unsubscribe = onAuthStateChanged(auth, async user => {
+      const current = ++generation;
+      setAdminUser(null); setPending([]); setAdminError(""); setEditing(null); setShowForm(false);
+      setAdminChecked(false);
+      if (!user) { setAdminChecked(true); return; }
+      try {
+        const data = await api<{pending: Pending[]}>("pending", undefined, user);
+        if (active && generation === current) { setAdminUser(user); setPending(data.pending); }
+      } catch (err) {
+        if (active && generation === current) setAdminError(code(err));
+      } finally {
+        if (active && generation === current) setAdminChecked(true);
+      }
+    });
+    return () => { active = false; unsubscribe(); };
   }, [manage]);
   useEffect(() => {
     setToken("");
@@ -237,38 +257,29 @@ export default function R4LibraryPage() {
     return () => { active = false; if (widget && widgetId !== undefined) widget.remove(widgetId); };
   }, [showForm, siteKey, isAdmin, manage, challenge]);
 
-  async function login(event: React.FormEvent) {
-    event.preventDefault();
-    setAdminError(""); setAdminBusy(true);
-    try {
-      const key = keyInput.trim();
-      const data = await api<{pending: Pending[]}>("pending", undefined, key);
-      setAdminKey(key); setKeyInput(""); setPending(data.pending);
-    } catch (err) { setAdminError(code(err)); }
-    finally { setAdminBusy(false); }
-  }
-  async function reloadPending(key: string) {
-    const data = await api<{pending: Pending[]}>("pending", undefined, key);
+  async function reloadPending(user: User) {
+    const data = await api<{pending: Pending[]}>("pending", undefined, user);
     setPending(data.pending);
   }
   async function moderate(id: string, decision: "approve" | "reject" | "remove") {
+    if (!adminUser) return;
     if (decision !== "approve" && !window.confirm(l("Delete this message?", "Slette denne meldingen?"))) return;
     setAdminError(""); setAdminBusy(true);
     try {
-      await api("moderate", { id, decision }, adminKey);
-      await refresh(); await reloadPending(adminKey);
+      await api("moderate", { id, decision }, adminUser);
+      await refresh(); await reloadPending(adminUser);
       if (decision === "remove" && routeMessage === id) navigate(parentLink, {replace: true});
     } catch (err) { setAdminError(code(err)); }
     finally { setAdminBusy(false); }
   }
   async function saveEdit(event: React.FormEvent) {
     event.preventDefault();
-    if (!editing || !isAdmin || editBusy) return;
+    if (!editing || !isAdmin || !adminUser || editBusy) return;
     setEditBusy(true); setEditError("");
     try {
-      if (editing.kind === "message") await api("edit", { id: editing.id, title: editing.title, text: editing.text, language: editing.language, signature: editing.signature }, adminKey);
-      else await api("rename_folder", { id: editing.id, name: editing.name }, adminKey);
-      await refresh(); await reloadPending(adminKey);
+      if (editing.kind === "message") await api("edit", { id: editing.id, title: editing.title, text: editing.text, language: editing.language, signature: editing.signature }, adminUser);
+      else await api("rename_folder", { id: editing.id, name: editing.name }, adminUser);
+      await refresh(); await reloadPending(adminUser);
       setEditing(null);
     } catch (err) { setEditError(code(err)); }
     finally { setEditBusy(false); }
@@ -276,12 +287,12 @@ export default function R4LibraryPage() {
   function startEdit(target: EditTarget) { setEditError(""); setEditing(target); }
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    if (busy || (!isAdmin && !token)) return;
+    if (busy || (manage && !adminUser) || (!isAdmin && !token)) return;
     const folder = folderId ? folders.find(f => f.id === folderId)?.name || "" : newFolder.trim();
     setBusy(true); setError(""); setFeedback("");
     try {
       const result = await api<{status: "pending" | "published"; folderId: string; targetId: string}>("submit",
-        { category, folder, folderId, subfolder: subfolderChoice === "new" ? newSubfolder : "", subfolderId: subfolderChoice !== "new" ? subfolderChoice : "", title, text: message, language, signature, consent, token }, isAdmin ? adminKey : undefined);
+        { category, folder, folderId, subfolder: subfolderChoice === "new" ? newSubfolder : "", subfolderId: subfolderChoice !== "new" ? subfolderChoice : "", title, text: message, language, signature, consent, token }, isAdmin ? adminUser ?? undefined : undefined);
       setTitle(""); setMessage(""); setConsent(false);
       setShowForm(false);
       setFeedback(result.status);
@@ -361,7 +372,7 @@ export default function R4LibraryPage() {
   return (
     <main className="page r4-library">
       <section className="fs-hero">
-        <Link className="r4-library-back" to={routeCategory ? (invalidPath ? linkTo() : parentLink) : "/r4"}>← {routeCategory ? l("Back", "Tilbake") : l("Back to R4", "Tilbake til R4")}</Link>
+        <Link className="r4-library-back" to={routeCategory ? (invalidPath ? linkTo() : parentLink) : manage ? "/admin" : "/r4"}>← {routeCategory ? l("Back", "Tilbake") : manage ? l("Back to Admin", "Tilbake til Admin") : l("Back to R4", "Tilbake til R4")}</Link>
         <h1>R4 Community Message Library</h1>
         {!routeCategory && <><p>{l("Find ready-to-use messages, copy them for free or share your own templates with the community.", "Finn ferdige standardmeldinger, kopier dem gratis eller del dine egne med andre.")}</p><p>{l("No account or app required.", "Du trenger verken konto eller app.")}</p></>}
         {routeCategory && (!manage || isAdmin) && <button type="button" className="status-button" onClick={openContribution}>
@@ -371,13 +382,17 @@ export default function R4LibraryPage() {
 
       {manage && <section className="intro-card r4-library-panel">
         <h2>{l("Library management", "Administrasjon av biblioteket")}</h2>
-        {!isAdmin ? <form className="r4-library-form" onSubmit={login}>
-          <label>{l("Administrator key", "Administratornøkkel")}
-            <input type="password" autoComplete="off" required value={keyInput} onChange={e => setKeyInput(e.target.value)} />
-          </label>
-          <button className="status-button" disabled={adminBusy}>{l("Sign in", "Logg inn")}</button>
-        </form> : <>
-          <button type="button" className="status-button" onClick={() => { setAdminKey(""); setPending([]); setShowForm(false); setAdminError(""); }} disabled={adminBusy}>{l("Sign out", "Logg ut")}</button>
+        {!adminChecked ? <p role="status">{l("Checking administrator access…", "Kontrollerer administratortilgang…")}</p> : !isAdmin ? <>
+          <p>{l("Sign in through the MCL admin area to manage the library.", "Logg inn via MCLs adminområde for å administrere biblioteket.")}</p>
+          <Link className="primary-button" to="/admin">{l("Open MCL Admin", "Åpne MCL Admin")}</Link>
+        </> : <>
+          <button type="button" className="status-button r4-library-secondary" disabled={adminBusy} onClick={() => void (async () => {
+            if (!adminUser) return;
+            setAdminBusy(true); setAdminError("");
+            try { await reloadPending(adminUser); await refresh(); }
+            catch (err) { setAdminError(code(err)); }
+            finally { setAdminBusy(false); }
+          })()}>{l("Refresh contributions", "Oppdater innsendte meldinger")}</button>
           <h3>{l("Pending contributions", "Innsendte meldinger")} ({pending.length})</h3>
           {!pending.length && <p>{l("Nothing awaiting approval.", "Ingen meldinger venter på godkjenning.")}</p>}
           {pending.map(item => <article key={item.id} className="r4-library-message">

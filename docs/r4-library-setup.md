@@ -8,14 +8,14 @@ This feature uses Cloudflare Pages Functions and a dedicated D1 database. It doe
 2. In the D1 console, run the complete SQL in docs/r4-library-schema.sql.
 3. Open the existing MCL Pages project > Settings > Bindings. Add a D1 database binding named R4_LIBRARY_DB and select the database. Configure production; for previews use a separate D1 database if possible.
 4. Create a Managed Turnstile widget. Authorize morningcoffeelabs.no and any exact preview/custom hostnames you will use. Under Pages Settings > Variables and Secrets set R4_TURNSTILE_SITE_KEY (plain text) and R4_TURNSTILE_SECRET (encrypted secret).
-5. Generate a strong random administrator secret (at least 32 random bytes; e.g. PowerShell: [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32)) on PowerShell 7). Add R4_ADMIN_KEY as an encrypted secret. Never commit it or put it in a URL.
+5. In the existing Firebase project mcl-website-8fcca, copy the existing administrator user UID from Authentication > Users and the Web API Key from Project settings. Set R4_FIREBASE_ADMIN_UID and R4_FIREBASE_API_KEY in Cloudflare Pages Variables and Secrets for both Preview and Production. Never commit administrator credentials or tokens. The old R4_ADMIN_KEY is no longer accepted by this revision.
 6. Deploy/redeploy the branch on Cloudflare Pages (build command npm run build, output dist, project root repository root). The root functions folder is automatically compiled by Pages. The existing GitHub Pages workflow is static and cannot run this API; use Cloudflare for this feature.
 
 ## Use
 
 Public: /r4/library. The only new entry link on the website is on /r4. No account is needed for public contributions. The contributor chooses an existing folder or proposes a new folder and supplies the first message. A new folder appears publicly only when it contains an approved message. The seven fixed categories contain user-created folders and one optional subfolder level. Messages may be placed directly in a folder or in a subfolder. The interface follows the site language, while message language is independent.
 
-Management: /r4/library?manage=1. Enter the administrator key (kept in memory only; lost on refresh). An authenticated administrator can directly publish contributions, approve or reject pending contributions, and remove published messages. Rejection/removal deletes the record. Public access remains read-only apart from moderated submissions. Do not publish personal data or copyrighted material without permission; users grant permission to publicly display and reuse their submitted text. Reports use the MCL support email.
+Management: sign in at /admin and follow the R4 moderator link to /r4/library?manage=1. The existing Firebase session is reused; the API checks the Firebase ID token, the configured UID and existing admin email on every privileged request. An authenticated administrator can directly publish contributions, approve or reject pending contributions, and remove published messages. Rejection/removal deletes the record. Public access remains read-only apart from moderated submissions. Do not publish personal data or copyrighted material without permission; users grant permission to publicly display and reuse their submitted text. Reports use the MCL support email.
 
 ## API for later app integration
 
@@ -28,10 +28,10 @@ Existing folder IDs are retained, new ones are random SHA-256 IDs; message IDs a
 
 - Open /r4 and follow the library link; check both languages and light/dark themes.
 - Submit anonymously in a new folder; verify it is not visible publicly before approval.
-- Open management, enter the key, approve the message, then verify public listing, search and copying.
+- Open management from the signed-in MCL admin area, approve the message, then verify public listing, search and copying.
 - Submit another message into that folder. Verify the existing folder is reused.
 - Reject a pending message; remove a published message; check they are absent from public JSON.
-- Verify missing/wrong administrator keys cannot read pending messages or approve them, and missing Turnstile tokens cannot submit anonymously.
+- Verify missing, expired, wrong-project, and non-administrator Firebase ID tokens cannot read pending messages or approve them, and missing Turnstile tokens cannot submit anonymously.
 - Confirm the public JSON endpoints return only published messages.
 - Check Cloudflare preview and production separately.
 
@@ -62,3 +62,9 @@ Future R4 mobile app update: include a choice between Newest first and Alphabeti
 ## Contributor signatures (migration 05)
 
 Run docs/r4-library-migration-05.sql once on an existing database before testing this revision. Fresh databases include the signature column. Contributions can optionally carry a public, unverified nickname (up to 60 characters, one line). Repeated signatures are permitted and are not accounts, ownership credentials or unique identities. The field remains separate from the reusable message body and is not copied with the text. It is visible in the moderation queue, public message list and detail, and included in public JSON exports. Administrators can edit or remove it from published messages. Older messages are unsigned. Search matches signatures case-insensitively within the current category or folder; entering a nickname surrounded by angle brackets (e.g. <Hobbit>) restricts the search to that exact signature, ignoring case and Unicode compatibility differences. The contribution form retains the last entered signature for subsequent submissions within the same page session only. Verify anonymous and administrator submissions, duplicate signatures, exact and ordinary searches, editing, and unchanged clipboard output.
+
+## MCL admin integration and release checklist
+
+The R4 moderation panel is linked from the existing signed-in MCL Admin page. Firebase accounts:lookup validates ID tokens against the configured project's Web API Key; Cloudflare additionally restricts access to the configured UID and existing admin email. No separate moderator password, service-account key or Firestore rules change. Missing config or failed verification denies privileged access. The old R4_ADMIN_KEY is deliberately not accepted by this revision; remove it from Cloudflare after validating the new admin flow. Older preview deployments may still accept it until removed. Public contributions still require Turnstile. See https://firebase.google.com/docs/reference/rest/auth#get_user_data and https://firebase.google.com/docs/auth/admin/verify-id-tokens.
+
+Before merge: confirm migrations 02–05 are applied where needed; verify public submission, moderation, signature search, ASCII whitespace, newest/alphabetical sorting, edit/remove, duplicate handling, mobile layout and direct routes. Verify signed-out and wrong-account access is denied on the API, sign-out revokes local access, and analytics still work. Remove test messages; production and preview should have separate databases and administrator configuration. Check that the production Turnstile hosts and bindings are ready. Merge only after preview acceptance. After deployment, check production routes, login, one controlled submission/approval and remove test content. Do not publish app-import controls yet.
