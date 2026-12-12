@@ -36,3 +36,7 @@ Folder IDs are hashes of normalized names; message IDs are UUIDs. Public exports
 - Check Cloudflare preview and production separately.
 
 The library initially loads the full published catalogue; pagination and crawlable individual folder pages should be considered as the catalogue grows. Turnstile reduces automated spam but is not a complete abuse prevention mechanism; consider Cloudflare rate limiting if needed. A missing binding or secret fails closed; the API never treats an unverified visitor as admin.
+
+## UI and administration update
+
+Folders and messages are collapsible; search/filter opens matching folders by default. Contributions and admin edits use native dialogs. Administrators can edit published message titles, text and language, and rename folders (including pending messages in the same folder). Folder IDs remain stable across renames. Existing names cannot be reused for renaming another folder. No database migration is required. Expanded language codes are accepted by the API and displayed in both site languages. Test old and new folder names, duplicate edits, and unauthorized edit/rename requests before merging.

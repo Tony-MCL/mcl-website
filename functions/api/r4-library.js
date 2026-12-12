@@ -4,7 +4,7 @@ const json = (data, status = 200) => new Response(JSON.stringify(data), { status
 const fail = (code, status) => json({ error: code }, status);
 const clean = (value) => typeof value === "string" ? value.trim() : "";
 const normalize = (value) => value.normalize("NFKC").replace(/\s+/g, " ").trim().toLowerCase();
-const languages = new Set(["en", "no", "de", "fr", "pl", "es", "other"]);
+const languages = new Set(["ar","zh","cs","da","de","en","es","fi","fr","el","hi","id","it","ja","ko","nl","no","pl","pt","ro","ru","sv","th","tr","uk","vi","other"]);
 async function digest(value) {
   return new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)));
 }
@@ -24,6 +24,16 @@ async function verify(token, env, url) {
   });
   const result = await response.json();
   return response.ok && result.success === true && result.action === "r4_submit" && result.hostname === url.hostname;
+}
+async function folderHash(name) {
+  return Array.from(await digest(normalize(name)), n => n.toString(16).padStart(2, "0")).join("");
+}
+async function knownFolders(db) {
+  const { results } = await db.prepare("SELECT folder_key, folder_name FROM r4_messages GROUP BY folder_key, folder_name ORDER BY MIN(created_at), folder_key").all();
+  return results;
+}
+function validMessage(title, body, language) {
+  return title && title.length <= 120 && body && body.length <= 4000 && languages.has(language);
 }
 function publicMessage(row) {
   return { id: row.id, title: row.title, text: row.body, language: row.language };
@@ -84,13 +94,40 @@ export async function onRequest({ request, env }) {
         if (!env.R4_TURNSTILE_SECRET || !env.R4_TURNSTILE_SITE_KEY) return fail("not_configured", 503);
         if (!await verify(clean(data.token), env, url)) return fail("verification_failed", 403);
       }
-      const folderKey = Array.from(await digest(normalize(folder)), n => n.toString(16).padStart(2, "0")).join("");
-      const existing = await db.prepare("SELECT folder_name FROM r4_messages WHERE folder_key = ? AND status = 'published' ORDER BY created_at, id LIMIT 1").bind(folderKey).first();
+      const known = await knownFolders(db);
+      const requestedId = clean(data.folderId);
+      const existing = requestedId
+        ? known.find(row => row.folder_key === requestedId)
+        : known.find(row => normalize(row.folder_name) === normalize(folder));
+      if (requestedId && !existing) return fail("not_found", 404);
+      let folderKey = existing?.folder_key || await folderHash(folder);
+      // A renamed folder retains its ID; its old name may be used by a new folder.
+      if (!existing && known.some(row => row.folder_key === folderKey)) folderKey = await folderHash(crypto.randomUUID());
       const id = crypto.randomUUID();
       const status = isAdmin ? "published" : "pending";
       const result = await db.prepare("INSERT OR IGNORE INTO r4_messages (id, folder_key, folder_name, title, title_key, body, language, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").bind(id, folderKey, existing?.folder_name || folder, title, normalize(title), body, language, status).run();
       if (!result.meta.changes) return fail("duplicate", 409);
       return json({ id, status }, 201);
+    }
+
+    if (action === "edit" || action === "rename_folder") {
+      if (!await admin(request, env)) return fail("unauthorized", 401);
+      if (action === "edit") {
+        const id = clean(data.id), title = clean(data.title), body = clean(data.text), language = clean(data.language);
+        if (!/^[a-f0-9-]{36}$/.test(id) || !validMessage(title, body, language)) return fail("invalid_fields", 400);
+        const result = await db.prepare("UPDATE OR IGNORE r4_messages SET title = ?, title_key = ?, body = ?, language = ? WHERE id = ? AND status = 'published'").bind(title, normalize(title), body, language, id).run();
+        if (result.meta.changes) return json({ ok: true });
+        const row = await db.prepare("SELECT id FROM r4_messages WHERE id = ? AND status = 'published'").bind(id).first();
+        return row ? fail("duplicate", 409) : fail("not_found", 404);
+      }
+      const id = clean(data.id), name = clean(data.name).replace(/\s+/g, " ");
+      if (!/^[a-f0-9]{64}$/.test(id) || !name || name.length > 80) return fail("invalid_fields", 400);
+      const known = await knownFolders(db);
+      if (!known.some(row => row.folder_key === id)) return fail("not_found", 404);
+      if (known.some(row => row.folder_key !== id && normalize(row.folder_name) === normalize(name))) return fail("folder_exists", 409);
+      // Keep the ID unchanged and rename pending as well as published messages.
+      await db.prepare("UPDATE r4_messages SET folder_name = ? WHERE folder_key = ?").bind(name, id).run();
+      return json({ ok: true });
     }
 
     if (action === "moderate") {

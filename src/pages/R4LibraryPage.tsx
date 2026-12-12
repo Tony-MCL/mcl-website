@@ -15,10 +15,7 @@ type Turnstile = {
   remove: (id: string) => void;
 };
 const apiPath = "/api/r4-library";
-const langs = [
-  ["en", "English"], ["no", "Norsk"], ["de", "Deutsch"],
-  ["fr", "Français"], ["pl", "Polski"], ["es", "Español"], ["other", "Other / Annet"],
-] as const;
+const langs = [["ar","العربية"],["zh","中文"],["cs","Čeština"],["da","Dansk"],["de","Deutsch"],["en","English"],["es","Español"],["fi","Suomi"],["fr","Français"],["el","Ελληνικά"],["hi","हिन्दी"],["id","Bahasa Indonesia"],["it","Italiano"],["ja","日本語"],["ko","한국어"],["nl","Nederlands"],["no","Norsk"],["pl","Polski"],["pt","Português"],["ro","Română"],["ru","Русский"],["sv","Svenska"],["th","ไทย"],["tr","Türkçe"],["uk","Українська"],["vi","Tiếng Việt"],["other","Other"]].sort((a, b) => a[0] === "other" ? 1 : b[0] === "other" ? -1 : a[1].localeCompare(b[1]));
 const languageName = (code: string) => langs.find(([id]) => id === code)?.[1] || code;
 const getTurnstile = () => (window as Window & { turnstile?: Turnstile }).turnstile;
 let turnstileLoading: Promise<Turnstile> | undefined;
@@ -56,6 +53,38 @@ async function api<T>(action: string, body?: object, key?: string): Promise<T> {
   return result as T;
 }
 
+function LibraryModal({ title, closeLabel, busy, onClose, children }: {
+  title: string; closeLabel: string; busy: boolean; onClose: () => void; children: React.ReactNode;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const titleId = React.useId();
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    dialog.showModal();
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { dialog.close(); document.body.style.overflow = previous; };
+  }, []);
+  return <dialog ref={ref} className="r4-library-modal" aria-labelledby={titleId}
+    onCancel={event => { event.preventDefault(); if (!busy) onClose(); }}>
+    <div className="r4-library-modal-inner">
+      <header className="r4-library-modal-header">
+        <h2 id={titleId}>{title}</h2>
+        <button type="button" className="r4-library-close" aria-label={closeLabel} disabled={busy} onClick={onClose}>×</button>
+      </header>
+      {children}
+    </div>
+  </dialog>;
+}
+function FolderIcon() {
+  return <svg aria-hidden="true" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"><path d="M3 6h7l2 3h9v11H3z" fill="currentColor" fillOpacity=".14"/><path d="M3 9h18"/></svg>;
+}
+function Chevron() {
+  return <svg className="r4-library-chevron" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m9 5 7 7-7 7"/></svg>;
+}
+type EditTarget = { kind: "message"; id: string; title: string; text: string; language: string } | { kind: "folder"; id: string; name: string };
+
 export default function R4LibraryPage() {
   const { lang } = useI18n();
   const en = lang === "en";
@@ -86,12 +115,22 @@ export default function R4LibraryPage() {
   const [pending, setPending] = useState<Pending[]>([]);
   const [adminError, setAdminError] = useState("");
   const [adminBusy, setAdminBusy] = useState(false);
+  const [openFolders, setOpenFolders] = useState<Set<string>>(new Set());
+  const [openMessages, setOpenMessages] = useState<Set<string>>(new Set());
+  const [closedFilteredFolders, setClosedFilteredFolders] = useState<Set<string>>(new Set());
+  const [editing, setEditing] = useState<EditTarget | null>(null);
+  const [editError, setEditError] = useState("");
+  const [editBusy, setEditBusy] = useState(false);
+  const toggle = (setter: React.Dispatch<React.SetStateAction<Set<string>>>, id: string) =>
+    setter(previous => { const next = new Set(previous); if (next.has(id)) next.delete(id); else next.add(id); return next; });
   const isAdmin = manage && !!adminKey;
   const folders = catalogue?.folders || [];
   const siteKey = catalogue?.siteKey || "";
   const errorText = (code: string) => {
     switch (code) {
       case "duplicate": return l("This message already exists or is awaiting approval.", "Meldingen finnes allerede eller venter på godkjenning.");
+      case "folder_exists": return l("A folder with that name already exists.", "En mappe med dette navnet finnes allerede.");
+      case "not_found": return l("The item no longer exists. Refresh and try again.", "Elementet finnes ikke lenger. Oppdater og prøv igjen.");
       case "unauthorized": return l("Administrator access denied.", "Administratortilgang avvist.");
       case "verification_failed": return l("Verification failed. Please try again.", "Verifisering feilet. Prøv igjen.");
       case "invalid_fields": return l("Check the folder, title, message, language and consent.", "Kontroller mappe, tittel, melding, språk og samtykke.");
@@ -110,7 +149,7 @@ export default function R4LibraryPage() {
   }
   useEffect(() => { void refresh(); }, []);
   useEffect(() => {
-    if (!manage) { setAdminKey(""); setKeyInput(""); setPending([]); setAdminError(""); }
+    if (!manage) { setAdminKey(""); setKeyInput(""); setPending([]); setAdminError(""); setEditing(null); setShowForm(false); }
   }, [manage]);
   useEffect(() => {
     setToken("");
@@ -156,6 +195,19 @@ export default function R4LibraryPage() {
     } catch (err) { setAdminError(code(err)); }
     finally { setAdminBusy(false); }
   }
+  async function saveEdit(event: React.FormEvent) {
+    event.preventDefault();
+    if (!editing || !isAdmin || editBusy) return;
+    setEditBusy(true); setEditError("");
+    try {
+      if (editing.kind === "message") await api("edit", { id: editing.id, title: editing.title, text: editing.text, language: editing.language }, adminKey);
+      else await api("rename_folder", { id: editing.id, name: editing.name }, adminKey);
+      await refresh(); await reloadPending(adminKey);
+      setEditing(null);
+    } catch (err) { setEditError(code(err)); }
+    finally { setEditBusy(false); }
+  }
+  function startEdit(target: EditTarget) { setEditError(""); setEditing(target); }
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     if (busy || (!isAdmin && !token)) return;
@@ -163,10 +215,13 @@ export default function R4LibraryPage() {
     setBusy(true); setError(""); setFeedback("");
     try {
       const result = await api<{status: "pending" | "published"}>("submit",
-        { folder, title, text: message, language, consent, token }, isAdmin ? adminKey : undefined);
+        { folder, folderId, title, text: message, language, consent, token }, isAdmin ? adminKey : undefined);
       setTitle(""); setMessage(""); setConsent(false);
       setFeedback(result.status);
-      if (result.status === "published") await refresh();
+      if (result.status === "published") {
+        await refresh();
+        if (folderId) setOpenFolders(previous => new Set(previous).add(folderId));
+      }
     } catch (err) { setError(code(err)); }
     finally { setBusy(false); setChallenge(value => value + 1); }
   }
@@ -182,6 +237,8 @@ export default function R4LibraryPage() {
     return "mailto:post@morningcoffeelabs.no?subject=" + subject + "&body=" + body;
   }
   const term = query.trim().toLocaleLowerCase();
+  const filtering = !!term || !!filterLanguage;
+  useEffect(() => { setClosedFilteredFolders(new Set()); }, [query, filterLanguage]);
   const filtered = folders.map(folder => ({
     ...folder,
     messages: folder.messages.filter(item =>
@@ -197,7 +254,7 @@ export default function R4LibraryPage() {
         <p>{l("Find ready-to-use messages, copy them for free or share your own templates with the community.", "Finn ferdige standardmeldinger, kopier dem gratis eller del dine egne med andre.")}</p>
         <p>{l("No account or app required.", "Du trenger verken konto eller app.")}</p>
         {(!manage || isAdmin) && <button type="button" className="status-button" onClick={() => {setShowForm(value => !value); setFeedback(""); setError("");}}>
-          {showForm ? l("Close contribution form", "Lukk skjema") : l("Contribute a message", "Bidra med en melding")}
+          {isAdmin ? l("Add a message", "Legg til melding") : l("Contribute a message", "Bidra med en melding")}
         </button>}
       </section>
 
@@ -224,8 +281,7 @@ export default function R4LibraryPage() {
         {adminError && <p role="alert">{errorText(adminError)}</p>}
       </section>}
 
-      {showForm && (!manage || isAdmin) && <section className="intro-card r4-library-panel">
-        <h2>{l("Share a reusable message", "Del en standardmelding")}</h2>
+      {showForm && (!manage || isAdmin) && <LibraryModal title={l("Share a reusable message", "Del en standardmelding")} closeLabel={l("Close", "Lukk")} busy={busy} onClose={() => setShowForm(false)}>
         <form className="r4-library-form" onSubmit={submit}>
           <label>{l("Category / folder", "Kategori / mappe")}
             <select value={folderId} onChange={e => setFolderId(e.target.value)}>
@@ -241,7 +297,7 @@ export default function R4LibraryPage() {
           </label>
           <label>{l("Message language", "Meldingsspråk")}
             <select value={language} onChange={e => setLanguage(e.target.value)}>
-              {langs.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+              {langs.map(([id, name]) => <option key={id} value={id}>{id === "other" ? l("Other", "Annet") : name}</option>)}
             </select>
           </label>
           <label>{l("Message", "Melding")}
@@ -261,7 +317,30 @@ export default function R4LibraryPage() {
           {feedback && <p role="status">{feedback === "published" ? l("Message published.", "Meldingen er publisert.") : l("Thank you! Your message is awaiting approval.", "Takk! Meldingen venter på godkjenning.")}</p>}
           {error && <p role="alert">{errorText(error)}</p>}
         </form>
-      </section>}
+      </LibraryModal>}
+
+      {editing && isAdmin && <LibraryModal title={editing.kind === "folder" ? l("Rename folder", "Endre mappenavn") : l("Edit message", "Rediger melding")} closeLabel={l("Close", "Lukk")} busy={editBusy} onClose={() => setEditing(null)}>
+        <form className="r4-library-form" onSubmit={saveEdit}>
+          {editing.kind === "folder" ? <label>{l("Folder name", "Mappenavn")}
+            <input required maxLength={80} value={editing.name} onChange={e => setEditing({...editing, name: e.target.value})} />
+          </label> : <>
+            <label>{l("Message title", "Meldingstittel")}
+              <input required maxLength={120} value={editing.title} onChange={e => setEditing({...editing, title: e.target.value})} />
+            </label>
+            <label>{l("Message language", "Meldingsspråk")}
+              <select value={editing.language} onChange={e => setEditing({...editing, language: e.target.value})}>{langs.map(([id, name]) => <option key={id} value={id}>{id === "other" ? l("Other", "Annet") : name}</option>)}</select>
+            </label>
+            <label>{l("Message", "Melding")}
+              <textarea required rows={6} maxLength={4000} value={editing.text} onChange={e => setEditing({...editing, text: e.target.value})} />
+            </label>
+          </>}
+          {editError && <p role="alert">{errorText(editError)}</p>}
+          <div className="r4-library-actions">
+            <button className="status-button" disabled={editBusy}>{editBusy ? l("Saving…", "Lagrer…") : l("Save changes", "Lagre endringer")}</button>
+            <button type="button" className="status-button r4-library-secondary" disabled={editBusy} onClick={() => setEditing(null)}>{l("Cancel", "Avbryt")}</button>
+          </div>
+        </form>
+      </LibraryModal>}
 
       <section className="r4-library-panel">
         <h2>{l("Browse the library", "Bla i biblioteket")}</h2>
@@ -272,7 +351,7 @@ export default function R4LibraryPage() {
           <label>{l("Language", "Språk")}
             <select value={filterLanguage} onChange={e => setFilterLanguage(e.target.value)}>
               <option value="">{l("All languages", "Alle språk")}</option>
-              {langs.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+              {langs.map(([id, name]) => <option key={id} value={id}>{id === "other" ? l("Other", "Annet") : name}</option>)}
             </select>
           </label>
         </div>
@@ -281,19 +360,41 @@ export default function R4LibraryPage() {
           !filtered.length ? <p>{folders.length ? l("No matching messages.", "Ingen meldinger samsvarer med søket.") : l("The library is new. Be the first to contribute!", "Biblioteket er nytt. Bli den første til å bidra!")}</p> : null}
         {copyStatus === "error" && <p role="alert">{l("Could not copy automatically. Select and copy the text manually.", "Kunne ikke kopiere automatisk. Marker og kopier teksten manuelt.")}</p>}
         <div className="r4-library-folders">
-          {filtered.map(folder => <section className="intro-card r4-library-folder" key={folder.id}>
-            <h3>{folder.name}</h3>
-            <p className="r4-library-count">{folder.messages.length} {l("messages", "meldinger")}</p>
-            {folder.messages.map(item => <article className="r4-library-message" key={item.id}>
-              <h4>{item.title}</h4><small>{languageName(item.language)}</small>
-              <p className="r4-library-message-text">{item.text}</p>
-              <div className="r4-library-actions">
-                <button type="button" className="status-button" onClick={() => void copy(item)}>{copyStatus === item.id ? l("Copied!", "Kopiert!") : l("Copy message", "Kopier melding")}</button>
-                <a href={report(item, folder)}>{l("Report", "Rapporter")}</a>
-                {isAdmin && <button type="button" className="status-button" disabled={adminBusy} onClick={() => void moderate(item.id, "remove")}>{l("Remove", "Fjern")}</button>}
+          {filtered.map(folder => {
+            const expanded = filtering ? !closedFilteredFolders.has(folder.id) : openFolders.has(folder.id);
+            return <section className="intro-card r4-library-folder" key={folder.id}>
+              <div className="r4-library-folder-row">
+                <h3><button type="button" className="r4-library-disclosure" aria-expanded={expanded}
+                  onClick={() => filtering ? toggle(setClosedFilteredFolders, folder.id) : toggle(setOpenFolders, folder.id)}>
+                  <FolderIcon/><span className="r4-library-folder-label">{folder.name}<small>{folder.messages.length} {folder.messages.length === 1 ? l("message", "melding") : l("messages", "meldinger")}</small></span><Chevron/>
+                </button></h3>
+                {isAdmin && <button type="button" className="status-button r4-library-secondary" disabled={adminBusy} onClick={() => startEdit({kind:"folder", id:folder.id, name:folder.name})}>{l("Rename", "Endre navn")}</button>}
               </div>
-            </article>)}
-          </section>)}
+              {expanded && <div className="r4-library-folder-content">
+                {folder.messages.map(item => {
+                  const visible = openMessages.has(item.id);
+                  return <article className="r4-library-message" key={item.id}>
+                    <div className="r4-library-message-row">
+                      <h4><button type="button" className="r4-library-disclosure" aria-expanded={visible} onClick={() => toggle(setOpenMessages,item.id)}>
+                        <span className="r4-library-folder-label">{item.title}<small>{languageName(item.language)}</small></span><Chevron/>
+                      </button></h4>
+                      <button type="button" className="status-button r4-library-secondary" onClick={() => void copy(item)}>{copyStatus === item.id ? l("Copied!", "Kopiert!") : l("Copy message", "Kopier melding")}</button>
+                    </div>
+                    {visible && <div className="r4-library-message-detail">
+                      <p className="r4-library-message-text">{item.text}</p>
+                      <div className="r4-library-actions">
+                        <a href={report(item, folder)}>{l("Report", "Rapporter")}</a>
+                        {isAdmin && <>
+                          <button type="button" className="status-button r4-library-secondary" disabled={adminBusy} onClick={() => startEdit({kind:"message", ...item})}>{l("Edit", "Rediger")}</button>
+                          <button type="button" className="status-button r4-library-danger" disabled={adminBusy} onClick={() => void moderate(item.id, "remove")}>{l("Remove", "Fjern")}</button>
+                        </>}
+                      </div>
+                    </div>}
+                  </article>;
+                })}
+              </div>}
+            </section>;
+          })}
         </div>
         <p aria-live="polite" className="r4-library-sr">{copyStatus && copyStatus !== "error" ? l("Message copied", "Meldingen er kopiert") : ""}</p>
       </section>

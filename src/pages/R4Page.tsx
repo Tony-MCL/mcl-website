@@ -60,7 +60,7 @@ const R4Page: React.FC = () => {
           <p>{lang === "en"
             ? "Discover free, reusable message templates for gaming, work and everyday communication. Copy a message or contribute your own."
             : "Finn gratis standardmeldinger til spill, jobb og hverdagen. Kopier en melding eller bidra med dine egne."}</p>
-          <Link to="/r4/library" className="status-button" style={{ display: "inline-block" }}>
+          <Link to="/r4/library" className="primary-button" style={{ marginTop: "0.75rem" }}>
             {lang === "en" ? "Explore the message library" : "Åpne meldingsbiblioteket"}
           </Link>
         </section>

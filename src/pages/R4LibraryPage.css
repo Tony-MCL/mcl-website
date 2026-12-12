@@ -23,3 +23,36 @@
 .r4-library-actions { display: flex; gap: .75rem; flex-wrap: wrap; align-items: center; }
 .r4-library-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (max-width: 620px) { .r4-library-filters { grid-template-columns: 1fr; } }
+
+/* Library-only controls: the old status-button no longer has global styling. */
+.r4-library .status-button, .r4-library-modal .status-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: .4rem;
+  min-height: 40px; padding: .55rem .95rem; border: 1px solid transparent; border-radius: 999px;
+  background: linear-gradient(105deg, #6740f5, #b52d91); color: #fff; font: inherit; font-weight: 650; cursor: pointer;
+}
+.r4-library .status-button:not(:disabled):hover { filter: brightness(1.12); }
+.r4-library .status-button.r4-library-secondary { background: var(--mcl-bg); color: var(--mcl-text); border-color: var(--mcl-border); }
+.r4-library .status-button.r4-library-danger { background: transparent; color: var(--mcl-text); border-color: #c25261; }
+.r4-library button:focus-visible, .r4-library a:focus-visible, .r4-library input:focus-visible, .r4-library select:focus-visible, .r4-library textarea:focus-visible { outline: 2px solid var(--mcl-accent); outline-offset: 3px; }
+.r4-library-folders { gap: .75rem; }
+.r4-library-folder { padding: .75rem 1rem; }
+.r4-library-folder-row, .r4-library-message-row { display: flex; align-items: center; gap: .75rem; }
+.r4-library-folder-row h3, .r4-library-message-row h4 { flex: 1; min-width: 0; margin: 0; }
+.r4-library-disclosure { width: 100%; display: flex; gap: .7rem; align-items: center; text-align: left; background: none; border: 0; color: var(--mcl-text); font: inherit; font-weight: 650; cursor: pointer; padding: .45rem .15rem; }
+.r4-library-disclosure > svg { flex-shrink: 0; color: var(--mcl-accent); }
+.r4-library-folder-label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.r4-library-folder-label small { display: block; margin-top: .25rem; font-size: .8rem; font-weight: 400; color: var(--mcl-muted); }
+.r4-library-chevron { transition: transform .16s ease; }
+.r4-library-disclosure[aria-expanded="true"] .r4-library-chevron { transform: rotate(90deg); }
+.r4-library-folder-content { margin-top: .5rem; }
+.r4-library-folder-content .r4-library-message { padding: .65rem 0; }
+.r4-library-message-detail { padding: .5rem .75rem; margin: .4rem 0; border-radius: 10px; background: var(--mcl-bg); }
+.r4-library-modal { width: min(760px, calc(100% - 2rem)); max-height: calc(100dvh - 2rem); padding: 0; overflow: auto; color: var(--mcl-text); background: var(--mcl-surface); border: 1px solid var(--mcl-border); border-radius: 18px; box-shadow: var(--mcl-shadow-2); }
+.r4-library-modal::backdrop { background: rgba(5, 8, 20, .65); }
+.r4-library-modal-inner { padding: clamp(1rem, 3vw, 1.6rem); }
+.r4-library-modal-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.2rem; }
+.r4-library-modal-header h2 { margin: 0; }
+.r4-library-close { flex-shrink: 0; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--mcl-border); background: var(--mcl-bg); color: var(--mcl-text); font: inherit; font-size: 1.5rem; cursor: pointer; }
+.r4-library-modal [role="alert"], .r4-library-panel [role="alert"] { border-left: 3px solid #c25261; padding-left: .65rem; }
+.r4-library-modal [role="status"] { color: var(--mcl-text); }
+@media (max-width: 520px) { .r4-library-folder-row, .r4-library-message-row { flex-wrap: wrap; } .r4-library-folder-row h3, .r4-library-message-row h4 { flex-basis: 100%; } }
