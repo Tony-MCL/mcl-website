@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS r4_messages (
   language TEXT NOT NULL,
   status TEXT NOT NULL CHECK (status IN ('pending', 'published')),
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  published_at TEXT,
   UNIQUE (folder_key, title_key, body, language)
 );
 CREATE INDEX IF NOT EXISTS r4_messages_status_created ON r4_messages(status, created_at);

@@ -11,7 +11,7 @@
 .r4-library-consent input { margin-top: .3rem; flex-shrink: 0; }
 .r4-library-form > button { justify-self: start; }
 .r4-library button:disabled { opacity: .55; cursor: not-allowed; }
-.r4-library-filters { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 1rem; margin-bottom: 1.25rem; }
+.r4-library-filters { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; margin-bottom: 1.25rem; }
 .r4-library-folders { display: grid; gap: 1.2rem; }
 .r4-library-folder h3 { margin: 0; overflow-wrap: anywhere; }
 .r4-library-count { opacity: .75; margin: .35rem 0 .7rem; }

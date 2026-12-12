@@ -52,3 +52,9 @@ The library displays one level at a time, with compact square tiles for categori
 ## ASCII art category (migration 03)
 
 For an existing database created with the six-category CHECK constraint, run docs/r4-library-migration-03.sql once, with submissions paused. Verify the row counts before renaming the tables. The old folder table remains as a backup, and message rows and IDs are unchanged. New installations already have the updated constraint in the main schema. ASCII art uses a monospace, non-wrapping display and input, and message bodies are preserved verbatim on submit/edit (whitespace-only messages are still rejected). Test an indented multi-line example and copying. Existing database content is not rewritten.
+
+## Sorting (migration 04)
+
+Run docs/r4-library-migration-04.sql once on existing databases before testing this revision. Fresh databases already include published_at in the main schema. Newest first (default) sorts messages by publication time, and folders by the most recent published message anywhere within that folder. Alphabetical sorts folder names and message titles using the website locale, with numeric comparison and deterministic tie-breaking. Search results use the same message ordering. The preference is saved in browser localStorage and applies throughout the library; the main category tiles retain their fixed order. Existing published messages fall back to created_at because historical approval timestamps were not recorded. New approvals and administrator submissions set published_at; edits do not reset it. The API adds publishedAt to public messages without removing existing fields.
+
+Future R4 mobile app update: include a choice between Newest first and Alphabetical for local messages and folders. Determine mobile timestamp/storage behavior when reviewing the app; no mobile changes in this revision.

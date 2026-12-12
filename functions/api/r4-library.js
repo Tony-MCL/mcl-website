@@ -60,7 +60,7 @@ function validMessage(title, body, language) {
   return title && title.length <= 120 && body.trim() && body.length <= 4000 && languages.has(language);
 }
 function publicMessage(row) {
-  return { id: row.id, title: row.title, text: row.body, language: row.language };
+  return { id: row.id, title: row.title, text: row.body, language: row.language, publishedAt: row.published_at || row.created_at };
 }
 export async function onRequest({ request, env }) {
   const url = new URL(request.url);
@@ -69,7 +69,7 @@ export async function onRequest({ request, env }) {
   if (!db) return fail("not_configured", 503);
   try {
     if (request.method === "GET" && action === "library") {
-      const { results } = await db.prepare("SELECT id, folder_key, folder_name, title, body, language FROM r4_messages WHERE status = 'published' ORDER BY created_at, id").all();
+      const { results } = await db.prepare("SELECT id, folder_key, folder_name, title, body, language, created_at, published_at FROM r4_messages WHERE status = 'published' ORDER BY COALESCE(published_at, created_at), id").all();
       const folders = publicFolders(await knownFolders(db), results);
       const messageId = url.searchParams.get("message");
       const folderId = url.searchParams.get("folder");
@@ -125,7 +125,7 @@ export async function onRequest({ request, env }) {
       if (!target) return fail("not_found", 404);
       const id = crypto.randomUUID();
       const status = isAdmin ? "published" : "pending";
-      const result = await db.prepare("INSERT OR IGNORE INTO r4_messages (id, folder_key, folder_name, title, title_key, body, language, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").bind(id, target.id, target.name, title, normalize(title), body, language, status).run();
+      const result = await db.prepare("INSERT OR IGNORE INTO r4_messages (id, folder_key, folder_name, title, title_key, body, language, status, published_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(id, target.id, target.name, title, normalize(title), body, language, status, isAdmin ? new Date().toISOString() : null).run();
       if (!result.meta.changes) return fail("duplicate", 409);
       return json({ id, status, folderId: root.id, targetId: target.id }, 201);
     }
@@ -161,7 +161,7 @@ export async function onRequest({ request, env }) {
       if (!/^[a-f0-9-]{36}$/.test(id)) return fail("invalid_fields", 400);
       let result;
       if (data.decision === "approve") {
-        result = await db.prepare("UPDATE r4_messages SET status = 'published' WHERE id = ? AND status = 'pending'").bind(id).run();
+        result = await db.prepare("UPDATE r4_messages SET status = 'published', published_at = ? WHERE id = ? AND status = 'pending'").bind(new Date().toISOString(), id).run();
       } else if (data.decision === "reject") {
         result = await db.prepare("DELETE FROM r4_messages WHERE id = ? AND status = 'pending'").bind(id).run();
       } else if (data.decision === "remove") {

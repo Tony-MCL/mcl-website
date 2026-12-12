@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useI18n } from "../i18n/useI18n";
 import "./R4LibraryPage.css";
 
-type Message = { id: string; title: string; text: string; language: string };
+type Message = { id: string; title: string; text: string; language: string; publishedAt: string };
 type Folder = { id: string; name: string; category: string; parentId: string; messages: Message[]; children: Folder[] };
 type Pending = { id: string; folder_name: string; category: string | null; parent_name: string | null; title: string; body: string; language: string };
 type Catalogue = { version: number; folders: Folder[]; siteKey: string };
@@ -17,6 +17,19 @@ type Turnstile = {
 const apiPath = "/api/r4-library";
 const categories = [["gaming","Gaming","Spill"],["work","Work and business","Jobb og næringsliv"],["customer-service","Customer service","Kundeservice"],["everyday","Everyday communication","Hverdagskommunikasjon"],["community","Communities and groups","Fellesskap og grupper"],["ascii-art","ASCII art","ASCII art"],["other","Other","Annet"]];
 const countMessages = (folder: Folder): number => folder.messages.length + folder.children.reduce((sum, child) => sum + countMessages(child), 0);
+type SortOrder = "newest" | "alphabetical";
+const sortPreferenceKey = "r4-library-sort";
+function initialSortOrder(): SortOrder {
+  try { return localStorage.getItem(sortPreferenceKey) === "alphabetical" ? "alphabetical" : "newest"; }
+  catch { return "newest"; }
+}
+const publicationTime = (item: Message): number => Date.parse(item.publishedAt) || 0;
+const latestPublication = (folder: Folder): number => {
+  let latest = 0;
+  for (const message of folder.messages) latest = Math.max(latest, publicationTime(message));
+  for (const child of folder.children) latest = Math.max(latest, latestPublication(child));
+  return latest;
+};
 const langs = [["ar","العربية"],["zh","中文"],["cs","Čeština"],["da","Dansk"],["de","Deutsch"],["en","English"],["es","Español"],["fi","Suomi"],["fr","Français"],["el","Ελληνικά"],["hi","हिन्दी"],["id","Bahasa Indonesia"],["it","Italiano"],["ja","日本語"],["ko","한국어"],["nl","Nederlands"],["no","Norsk"],["pl","Polski"],["pt","Português"],["ro","Română"],["ru","Русский"],["sv","Svenska"],["th","ไทย"],["tr","Türkçe"],["uk","Українська"],["vi","Tiếng Việt"],["other","Other"]].sort((a, b) => a[0] === "other" ? 1 : b[0] === "other" ? -1 : a[1].localeCompare(b[1]));
 const languageName = (code: string) => langs.find(([id]) => id === code)?.[1] || code;
 const getTurnstile = () => (window as Window & { turnstile?: Turnstile }).turnstile;
@@ -125,6 +138,8 @@ export default function R4LibraryPage() {
   const [loadError, setLoadError] = useState("");
   const [query, setQuery] = useState("");
   const [filterLanguage, setFilterLanguage] = useState("");
+  const [sortOrder, setSortOrder] = useState<SortOrder>(initialSortOrder);
+  useEffect(() => { try { localStorage.setItem(sortPreferenceKey, sortOrder); } catch { /* preference is optional */ } }, [sortOrder]);
   const [showForm, setShowForm] = useState(false);
   const [category, setCategory] = useState("");
   const [folderId, setFolderId] = useState("");
@@ -312,6 +327,15 @@ export default function R4LibraryPage() {
       if (root) collect(folder, root.id, folder.parentId ? folder.id : "", [categoryName(folder.category), root.name, folder.parentId ? folder.name : ""].filter(Boolean).join(" / "));
     }
   }
+  const collator = new Intl.Collator(en ? "en" : "nb", { sensitivity: "base", numeric: true });
+  const compareMessages = (a: Message, b: Message) =>
+    (sortOrder === "newest" ? publicationTime(b) - publicationTime(a) : 0) ||
+    collator.compare(a.title, b.title) || a.id.localeCompare(b.id);
+  const sortFolders = (items: Folder[]) => items.map(folder => ({folder, newest: latestPublication(folder)}))
+    .sort((a,b) => (sortOrder === "newest" ? b.newest - a.newest : 0) ||
+      collator.compare(a.folder.name, b.folder.name) || a.folder.id.localeCompare(b.folder.id))
+    .map(entry => entry.folder);
+  hits.sort((a,b) => compareMessages(a.item, b.item));
   function renderMessageRow(item: Message, to: string, context?: string) {
     return <article className="r4-library-list-row" key={item.id}>
       <Link className="r4-library-message-link" to={to}>
@@ -468,6 +492,12 @@ export default function R4LibraryPage() {
               {langs.map(([id, name]) => <option key={id} value={id}>{id === "other" ? l("Other", "Annet") : name}</option>)}
             </select>
           </label>
+          <label>{l("Sort by", "Sortering")}
+            <select value={sortOrder} onChange={e => setSortOrder(e.target.value === "alphabetical" ? "alphabetical" : "newest")}>
+              <option value="newest">{l("Newest first", "Nyeste først")}</option>
+              <option value="alphabetical">{l("Alphabetical", "Alfabetisk")}</option>
+            </select>
+          </label>
         </div>}
         {copyStatus === "error" && <p role="alert">{l("Could not copy automatically. Open the message and copy the text manually.", "Kunne ikke kopiere automatisk. Åpne meldingen og kopier teksten manuelt.")}</p>}
         {loadError ? <div role="alert"><p>{errorText(loadError)}</p><button type="button" className="status-button" onClick={() => void refresh()}>{l("Try again", "Prøv igjen")}</button></div> :
@@ -499,11 +529,11 @@ export default function R4LibraryPage() {
               </button>}
             </div> : <>
               {(activeFolder ? activeFolder.children : scopeRoots).length > 0 && <div className="r4-library-tile-grid">
-                {(activeFolder ? activeFolder.children : scopeRoots).map(folder => <Tile key={folder.id} to={folder.parentId ? linkTo(routeCategory, folder.parentId, folder.id) : linkTo(routeCategory, folder.id)} title={folder.name} kind="folder" count={countLabel(countMessages(folder))}/>)}
+                {sortFolders(activeFolder ? activeFolder.children : scopeRoots).map(folder => <Tile key={folder.id} to={folder.parentId ? linkTo(routeCategory, folder.parentId, folder.id) : linkTo(routeCategory, folder.id)} title={folder.name} kind="folder" count={countLabel(countMessages(folder))}/>)}
               </div>}
               {activeFolder && activeFolder.messages.length > 0 && <div className="r4-library-message-list-section">
                 <h3>{l("Messages", "Meldinger")} ({activeFolder.messages.length})</h3>
-                <div className="r4-library-message-list">{activeFolder.messages.map(item => renderMessageRow(item, linkTo(routeCategory, routeFolder, routeSubfolder, item.id)))}</div>
+                <div className="r4-library-message-list">{[...activeFolder.messages].sort(compareMessages).map(item => renderMessageRow(item, linkTo(routeCategory, routeFolder, routeSubfolder, item.id)))}</div>
               </div>}
               {!(activeFolder ? countMessages(activeFolder) : scopeRoots.length) && <div className="r4-library-empty"><span className="r4-library-file-icon"><LibraryIcon kind="folder"/></span><p>{l("No messages yet. Be the first to contribute!", "Ingen meldinger ennå. Bli den første til å bidra!")}</p></div>}
             </>}
