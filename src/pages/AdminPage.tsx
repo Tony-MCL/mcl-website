@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import "./AdminPage.css";
 import {
   onAuthStateChanged,
   signInWithEmailAndPassword,
@@ -25,18 +26,18 @@ const emptyAnalytics: AnalyticsData = {
 };
 
 const cardStyle: React.CSSProperties = {
-  border: "1px solid var(--line, rgba(255,255,255,0.12))",
+  border: "1px solid var(--mcl-border)",
   borderRadius: 18,
   padding: "1rem",
-  background: "var(--panel, rgba(255,255,255,0.04))",
+  background: "var(--mcl-surface)",
 };
 
 const inputStyle: React.CSSProperties = {
   width: "100%",
   padding: "0.75rem 0.9rem",
   borderRadius: 10,
-  border: "1px solid var(--line, rgba(255,255,255,0.12))",
-  background: "var(--panel, rgba(255,255,255,0.04))",
+  border: "1px solid var(--mcl-border)",
+  background: "var(--mcl-bg)",
   color: "inherit",
   font: "inherit",
 };
@@ -92,7 +93,7 @@ function AnalyticsSection(props: {
   );
 }
 
-const AdminPage: React.FC = () => {
+const AdminPage: React.FC<{ archive?: boolean }> = ({ archive = false }) => {
   const [user, setUser] = useState<User | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
   const [email, setEmail] = useState(ADMIN_EMAIL);
@@ -100,7 +101,7 @@ const AdminPage: React.FC = () => {
   const [loginError, setLoginError] = useState("");
   
   const [siteStats, setSiteStats] = useState<Record<string, PageAnalytics>>({});
-  const [periodHistory, setPeriodHistory] = useState<ArchivedPeriod[]>([]);
+  const [history, setHistory] = useState<{ pageId: string; periods: ArchivedPeriod[]; error?: string } | null>(null);
   const [resetError, setResetError] = useState("");
   const [resetBusy, setResetBusy] = useState(false);
   const [resetPageId, setResetPageId] = useState<string | null>(null);
@@ -118,9 +119,16 @@ const AdminPage: React.FC = () => {
   }, [user]);
 
   useEffect(() => {
-    if (!user || user.email !== ADMIN_EMAIL) return;
-    return listenToArchivedPeriods(selectedPage, setPeriodHistory);
-  }, [user, selectedPage]);
+    setHistory(null);
+    if (!archive || !user || user.email !== ADMIN_EMAIL) return;
+    return listenToArchivedPeriods(
+      selectedPage,
+      (periods) => setHistory({ pageId: selectedPage, periods }),
+      () => setHistory({ pageId: selectedPage, periods: [], error: "Kunne ikke hente arkivet. Kontroller nettforbindelsen og administratorrettighetene." }),
+    );
+  }, [archive, user, selectedPage]);
+
+  const selectedHistory = history?.pageId === selectedPage ? history : null;
 
   const handlePeriodReset = async (pageId: string) => {
     if (resetBusy) return;
@@ -183,7 +191,7 @@ const AdminPage: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    if (!user || user.email !== ADMIN_EMAIL) return;
+    if (!archive || !user || user.email !== ADMIN_EMAIL) return;
 
     const unsubKvittek = listenToKvittekAnalytics(setKvittek);
     const unsubQr = listenToQrAnalytics(setQr);
@@ -194,7 +202,7 @@ const AdminPage: React.FC = () => {
       unsubQr();
       unsubHusket();
     };
-  }, [user]);
+  }, [archive, user]);
 
   const kvittekStoreClicks =
     numberValue(kvittek.googlePlayClicks) + numberValue(kvittek.appStoreClicks);
@@ -233,7 +241,7 @@ const AdminPage: React.FC = () => {
 
   if (!authChecked) {
     return (
-      <main className="page">
+      <main className="page mcl-admin">
         <section style={cardStyle}>
           <h1 style={{ marginTop: 0 }}>Admin</h1>
           <p>Laster innlogging...</p>
@@ -244,7 +252,7 @@ const AdminPage: React.FC = () => {
 
   if (!user) {
     return (
-      <main className="page" style={{ maxWidth: 560 }}>
+      <main className="page mcl-admin" style={{ maxWidth: 560 }}>
         <section style={cardStyle}>
           <h1 style={{ marginTop: 0 }}>Admin</h1>
           <p style={{ opacity: 0.76 }}>
@@ -275,10 +283,10 @@ const AdminPage: React.FC = () => {
             </label>
 
             {loginError ? (
-              <p style={{ margin: 0, color: "#ff9f9f" }}>{loginError}</p>
+              <p className="admin-error" style={{ margin: 0 }}>{loginError}</p>
             ) : null}
 
-            <button type="submit" className="status-button">
+            <button type="submit" className="primary-button admin-action admin-action-primary">
               Logg inn
             </button>
           </form>
@@ -289,11 +297,11 @@ const AdminPage: React.FC = () => {
 
   if (user.email !== ADMIN_EMAIL) {
     return (
-      <main className="page">
+      <main className="page mcl-admin">
         <section style={cardStyle}>
           <h1 style={{ marginTop: 0 }}>Ingen tilgang</h1>
           <p>Denne brukeren har ikke tilgang til adminpanelet.</p>
-          <button type="button" className="status-button" onClick={() => signOut(auth)}>
+          <button type="button" className="admin-action" onClick={() => signOut(auth)}>
             Logg ut
           </button>
         </section>
@@ -302,38 +310,38 @@ const AdminPage: React.FC = () => {
   }
 
   return (
-    <main className="page" style={{ maxWidth: 1100 }}>
+    <main className="page mcl-admin" style={{ maxWidth: 1100 }}>
       <section style={{ ...cardStyle, marginBottom: "1rem" }}>
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            gap: "1rem",
-            alignItems: "center",
-          }}
-        >
+        <div className="admin-heading">
           <div>
-            <h1 style={{ margin: 0 }}>Morning Coffee Labs – Admin</h1>
+            <h1 style={{ margin: 0 }}>{archive ? "Statistikkarkiv" : "Morning Coffee Labs – Admin"}</h1>
             <p style={{ margin: "0.4rem 0 0", opacity: 0.72 }}>
-              Administrasjon og statistikk for MCL-produktene.
+              {archive ? "Avsluttede perioder og tidligere statistikk." : "Administrasjon og statistikk for MCL-produktene."}
             </p>
           </div>
-
-          <button type="button" className="status-button" onClick={() => signOut(auth)}>
-            Logg ut
-          </button>
+          <div className="admin-actions">
+            {archive ? (
+              <Link className="admin-action" to="/admin">← Tilbake til admin</Link>
+            ) : (
+              <Link className="primary-button admin-action admin-action-primary" to="/admin/arkiv">Statistikkarkiv →</Link>
+            )}
+            <button type="button" className="admin-action" onClick={() => signOut(auth)}>
+              Logg ut
+            </button>
+          </div>
         </div>
       </section>
 
+      {!archive ? <>
       <section style={{ ...cardStyle, marginBottom: "1rem" }}>
         <h2 style={{ marginTop: 0 }}>R4 Community Message Library</h2>
         <p>Godkjenn brukerbidrag, publiser egne meldinger og administrer meldinger, mapper og signaturer.</p>
-        <Link className="primary-button" to="/r4/library?manage=1">Åpne moderatorgrensesnitt</Link>
+        <Link className="primary-button admin-action admin-action-primary" to="/r4/library?manage=1">Åpne moderatorgrensesnitt</Link>
       </section>
 
       <AnalyticsSection
         title="Alle sider"
-        description="Nye målinger fra aktiveringstidspunktet. Tidligere statistikk for Kvittek, QR-generator og Husk’et finner du nederst på siden."
+        description="Sidevisninger og butikk-klikk for gjeldende periode og totalt. Avsluttede perioder lagres automatisk i statistikkarkivet ved nullstilling."
       >
         <div
           style={{
@@ -350,7 +358,7 @@ const AdminPage: React.FC = () => {
             </strong>
             <button
               type="button"
-              className="status-button"
+              className="admin-action admin-action-reset"
               style={{ marginTop: "1rem" }}
               disabled={resetBusy}
               onClick={handleResetAllPeriods}
@@ -364,8 +372,8 @@ const AdminPage: React.FC = () => {
           />
         </div>
 
-        <div style={{ overflowX: "auto" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "right" }}>
+        <div className="admin-table-scroll">
+          <table className="admin-stats-table">
             <thead>
               <tr>
                 <th style={{ textAlign: "left", padding: 8 }}>Side</th>
@@ -391,7 +399,7 @@ const AdminPage: React.FC = () => {
                     <td style={{ padding: 8 }}>
                       <button
                         type="button"
-                        className="status-button"
+                        className="admin-action admin-action-reset admin-action-compact"
                         disabled={resetBusy}
                         onClick={() => void handlePeriodReset(page.id)}
                         aria-label={`Nullstill periode for ${page.label}`}
@@ -407,12 +415,18 @@ const AdminPage: React.FC = () => {
           </table>
         </div>
 
-        {resetError && <p role="alert" style={{ color: "#ff9f9f", marginBottom: 0 }}>{resetError}</p>}
+        {resetError && <p role="alert" className="admin-error" style={{ marginBottom: 0 }}>{resetError}</p>}
         {resetSuccess && <p role="status" style={{ marginBottom: 0 }}>{resetSuccess}</p>}
-
-        <div style={{ marginTop: "1.5rem", display: "grid", gap: 12 }}>
-          <h3 style={{ margin: 0 }}>Detaljer og tidligere perioder</h3>
+      </AnalyticsSection>
+      </> : <>
+      <AnalyticsSection
+        title="Avsluttede perioder"
+        description="Velg en side for å se registrerte detaljer og hele periodehistorikken, nyeste først."
+      >
+        <div style={{ display: "grid", gap: 12 }}>
+          <label htmlFor="admin-archive-page" style={{ fontWeight: 650 }}>Velg side</label>
           <select
+            id="admin-archive-page"
             className="admin-analytics-select"
             style={inputStyle}
             value={selectedPage}
@@ -435,24 +449,47 @@ const AdminPage: React.FC = () => {
             ))}
           </div>
           <h3 style={{ margin: "0.5rem 0 0" }}>Tidligere perioder</h3>
-          {periodHistory.length === 0 ? (
+          {!selectedHistory ? (
+            <p role="status" style={{ margin: 0 }}>Henter arkiverte perioder …</p>
+          ) : selectedHistory.error ? (
+            <p role="alert" className="admin-error">{selectedHistory.error}</p>
+          ) : selectedHistory.periods.length === 0 ? (
             <p style={{ margin: 0, opacity: 0.7 }}>Ingen avsluttede perioder ennå.</p>
           ) : (
-            <div style={{ display: "grid", gap: 8 }}>
-              {periodHistory.map((period) => (
-                <div key={period.id} style={cardStyle}>
-                  <strong>{formatTimestamp(period.startedAt)} – {formatTimestamp(period.endedAt)}</strong>
-                  <p style={{ margin: "0.4rem 0 0" }}>
-                    Visninger: {period.counts.views ?? 0} · Google Play: {period.counts.googlePlay ?? 0} · App Store: {period.counts.appStore ?? 0}
-                  </p>
-                </div>
-              ))}
-            </div>
+            <>
+              <p style={{ margin: 0, opacity: 0.72 }}>Antall arkiverte perioder: {selectedHistory.periods.length}</p>
+              <div className="admin-table-scroll">
+                <table className="admin-stats-table admin-archive-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Fra</th>
+                      <th scope="col">Til</th>
+                      <th scope="col">Visninger</th>
+                      <th scope="col">Google Play</th>
+                      <th scope="col">App Store</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {selectedHistory.periods.map((period) => (
+                      <tr key={period.id}>
+                        <td>{formatTimestamp(period.startedAt)}</td>
+                        <td>{formatTimestamp(period.endedAt)}</td>
+                        <td>{period.counts.views ?? 0}</td>
+                        <td>{period.counts.googlePlay ?? 0}</td>
+                        <td>{period.counts.appStore ?? 0}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </div>
       </AnalyticsSection>
 
-      <details style={{...cardStyle,marginBottom:"1rem"}}><summary style={{cursor:"pointer",fontWeight:700}}>Tidligere statistikk – Kvittek</summary><div style={{marginTop:"1rem"}}><AnalyticsSection
+      <h2 className="admin-legacy-heading">Statistikk fra tidligere målesystem</h2>
+      <p className="admin-legacy-note">De opprinnelige målingene beholdes separat fra dagens sidevisningsstatistikk.</p>
+      <details style={{...cardStyle,marginBottom:"1rem"}}><summary className="admin-archive-summary">Tidligere statistikk – Kvittek</summary><div style={{marginTop:"1rem"}}><AnalyticsSection
         title="Kvittek"
         description="Landingssiden /receipts og klikk videre til appbutikkene."
       >
@@ -490,7 +527,7 @@ const AdminPage: React.FC = () => {
         </div>
       </AnalyticsSection></div></details>
 
-      <details style={{...cardStyle,marginBottom:"1rem"}}><summary style={{cursor:"pointer",fontWeight:700}}>Tidligere statistikk – QR-generator</summary><div style={{marginTop:"1rem"}}><AnalyticsSection
+      <details style={{...cardStyle,marginBottom:"1rem"}}><summary className="admin-archive-summary">Tidligere statistikk – QR-generator</summary><div style={{marginTop:"1rem"}}><AnalyticsSection
         title="QR-generator"
         description="Besøk på QR-generatoren og klikk på Last ned-knappen."
       >
@@ -517,7 +554,7 @@ const AdminPage: React.FC = () => {
         </div>
       </AnalyticsSection></div></details>
 
-      <details style={{...cardStyle,marginBottom:"1rem"}}><summary style={{cursor:"pointer",fontWeight:700}}>Tidligere statistikk – Husk’et</summary><div style={{marginTop:"1rem"}}><AnalyticsSection
+      <details style={{...cardStyle,marginBottom:"1rem"}}><summary className="admin-archive-summary">Tidligere statistikk – Husk’et</summary><div style={{marginTop:"1rem"}}><AnalyticsSection
         title="Husk’et"
         description="Besøk på Husk’et-siden og klikk videre til Google Play."
       >
@@ -544,6 +581,7 @@ const AdminPage: React.FC = () => {
           </p>
         </div>
       </AnalyticsSection></div></details>
+      </>}
     </main>
   );
 };

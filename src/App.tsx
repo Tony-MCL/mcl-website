@@ -105,7 +105,8 @@ const AppShell: React.FC = () => {
           <Route path="/om" element={<AboutPage />} />
           <Route path="/kontakt" element={<ContactPage />} />
           <Route path="/idebank" element={<IdeaBankPage />} />
-          <Route path="/admin" element={<AdminPage />} />
+          <Route path="/admin" element={<AdminPage key="dashboard" />} />
+          <Route path="/admin/arkiv" element={<AdminPage key="archive" archive />} />
 
           <Route path="/qr-generator" element={<QrGeneratorPage />} />
 

@@ -141,6 +141,11 @@ const SEO_BY_PATH: Record<string, SeoConfig> = {
     title: "Refusjonsvilkår for Kvittek",
     description: "Gjeldende vilkår for refusjon knyttet til Kvittek.",
   },
+  "/admin/arkiv": {
+    title: "Statistikkarkiv – Morning Coffee Labs",
+    description: "Internt statistikkarkiv for Morning Coffee Labs.",
+    noindex: true,
+  },
   "/admin": {
     title: "Administrasjon – Morning Coffee Labs",
     description: "Administrasjonsside for Morning Coffee Labs.",

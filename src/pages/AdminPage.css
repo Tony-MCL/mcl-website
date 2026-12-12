@@ -1,0 +1,122 @@
+/* Admin controls use the same palette and rounded shapes as the public MCL website. */
+.mcl-admin .admin-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+.mcl-admin .admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .65rem;
+}
+.mcl-admin .admin-action {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: .4rem;
+  min-height: 44px;
+  padding: .65rem 1rem;
+  border: 1px solid var(--mcl-border);
+  border-radius: 999px;
+  background: var(--mcl-surface);
+  color: var(--mcl-text);
+  font: inherit;
+  font-weight: 700;
+  line-height: 1.25;
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color .15s, background-color .15s, transform .15s;
+}
+.mcl-admin .admin-action-primary {
+  border-color: transparent;
+  background: linear-gradient(105deg, #6740f5, #ef3fa7);
+  color: #fff;
+}
+.mcl-admin .admin-action:not(:disabled):hover {
+  opacity: 1;
+  border-color: var(--mcl-brand);
+  transform: translateY(-1px);
+}
+.mcl-admin .admin-action-reset {
+  color: #a62944;
+  border-color: color-mix(in srgb, #c25261 55%, var(--mcl-border));
+}
+html[data-theme="dark"] .mcl-admin .admin-action-reset {
+  color: #ff9fab;
+}
+.mcl-admin .admin-action-reset:not(:disabled):hover {
+  border-color: #c25261;
+  background: color-mix(in srgb, #c25261 10%, var(--mcl-surface));
+}
+.mcl-admin .admin-action-compact {
+  min-height: 40px;
+  padding: .45rem .85rem;
+  font-size: .85rem;
+}
+.mcl-admin .admin-action:disabled {
+  opacity: .48;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+.mcl-admin :is(button, a, input, select, summary):focus-visible {
+  outline: 2px solid var(--mcl-accent);
+  outline-offset: 3px;
+}
+.mcl-admin .admin-table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--mcl-border);
+  border-radius: 12px;
+}
+.mcl-admin .admin-stats-table {
+  width: 100%;
+  min-width: 690px;
+  border-collapse: collapse;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.mcl-admin .admin-stats-table th,
+.mcl-admin .admin-stats-table td {
+  padding: .65rem .6rem;
+}
+.mcl-admin .admin-stats-table th {
+  background: var(--mcl-bg);
+  font-size: .85rem;
+  color: var(--mcl-text-dim);
+}
+.mcl-admin .admin-stats-table tr > :first-child,
+.mcl-admin .admin-archive-table tr > :nth-child(2) {
+  text-align: left;
+}
+.mcl-admin .admin-stats-table tbody tr {
+  border-top: 1px solid var(--mcl-border);
+}
+.mcl-admin .admin-archive-table {
+  min-width: 620px;
+}
+.mcl-admin .admin-archive-summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--mcl-text);
+}
+.mcl-admin .admin-legacy-heading {
+  margin: 2rem 0 .5rem;
+}
+.mcl-admin .admin-legacy-note {
+  color: var(--mcl-text-dim);
+}
+.mcl-admin .admin-error {
+  color: #a62944;
+}
+html[data-theme="dark"] .mcl-admin .admin-error {
+  color: #ff9fab;
+}
+@media (max-width: 600px) {
+  main.page.mcl-admin {
+    padding-inline: .85rem;
+  }
+}

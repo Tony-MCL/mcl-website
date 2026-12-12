@@ -1,4 +1,4 @@
-import { collection, doc, onSnapshot, query, orderBy, limit, runTransaction, serverTimestamp, Timestamp } from "firebase/firestore";
+import { collection, doc, onSnapshot, query, orderBy, runTransaction, serverTimestamp, Timestamp } from "firebase/firestore";
 import { db } from "../firebase";
 
 export const TRACKED_PAGES = [
@@ -61,12 +61,16 @@ export function listenToSiteAnalytics(id: string, callback: (data: PageAnalytics
   });
 }
 
-export function listenToArchivedPeriods(id: string, callback: (periods: ArchivedPeriod[]) => void) {
-  const archive = query(collection(db, "siteAnalytics", id, "periods"), orderBy("endedAt", "desc"), limit(10));
+export function listenToArchivedPeriods(
+  id: string,
+  callback: (periods: ArchivedPeriod[]) => void,
+  onError?: (error: Error) => void,
+) {
+  const archive = query(collection(db, "siteAnalytics", id, "periods"), orderBy("endedAt", "desc"));
   return onSnapshot(archive, (snapshot) => callback(snapshot.docs.map((item) => ({
     id: item.id,
     ...(item.data() as Omit<ArchivedPeriod, "id">),
-  }))));
+  }))), onError);
 }
 
 /** Only the authenticated administrator may reset a period; totals remain untouched. */
