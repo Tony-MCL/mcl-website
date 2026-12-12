@@ -189,13 +189,14 @@ export default function Seo() {
         ? location.pathname.slice(0, -1)
         : location.pathname;
 
-    const config = SEO_BY_PATH[normalizedPath] ?? SEO_BY_PATH["/"];
+    const isLibrary = normalizedPath === "/r4/library" || normalizedPath.startsWith("/r4/library/");
+    const config = SEO_BY_PATH[normalizedPath] ?? (isLibrary ? SEO_BY_PATH["/r4/library"] : SEO_BY_PATH["/"]);
     const canonicalPath = config.canonicalPath ?? normalizedPath;
     const canonicalUrl = `${SITE_URL}${canonicalPath === "/" ? "" : canonicalPath}`;
 
     document.title = config.title;
     setMeta("description", config.description);
-    setMeta("robots", config.noindex || (normalizedPath === "/r4/library" && new URLSearchParams(location.search).get("manage") === "1") ? "noindex, nofollow" : "index, follow");
+    setMeta("robots", config.noindex || (isLibrary && new URLSearchParams(location.search).get("manage") === "1") ? "noindex, nofollow" : "index, follow");
     setCanonical(canonicalUrl);
 
     setProperty("og:type", "website");

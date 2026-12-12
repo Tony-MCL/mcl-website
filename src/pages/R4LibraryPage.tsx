@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useI18n } from "../i18n/useI18n";
 import "./R4LibraryPage.css";
 
@@ -79,11 +79,30 @@ function LibraryModal({ title, closeLabel, busy, onClose, children, compact = fa
     </div>
   </dialog>;
 }
-function FolderIcon() {
-  return <svg aria-hidden="true" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"><path d="M3 6h7l2 3h9v11H3z" fill="currentColor" fillOpacity=".14"/><path d="M3 9h18"/></svg>;
+const libraryBase = "/r4/library";
+const categoryColors: Record<string, string> = {
+  gaming: "#72a9f8", work: "#a58af5", "customer-service": "#56b89c",
+  everyday: "#d6a14d", community: "#ce83b4", other: "#929fb7",
+};
+function LibraryIcon({ kind }: { kind: string }) {
+  const paths: Record<string, React.ReactNode> = {
+    gaming: <><rect x="3" y="7" width="18" height="10" rx="5"/><path d="M8 10v4m-2-2h4m5 0h.01m3 0h.01"/></>,
+    work: <><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18m-11 0v2h4v-2"/></>,
+    "customer-service": <><path d="M3 13v-2a9 9 0 0 1 18 0v2M21 17v1a3 3 0 0 1-3 3h-4"/><rect x="3" y="11" width="4" height="7" rx="2"/><rect x="17" y="11" width="4" height="7" rx="2"/></>,
+    everyday: <><path d="M21 11a8 8 0 0 1-8 8H7l-4 3 1-5a8 8 0 0 1 0-12 8 8 0 0 1 6-2h3a8 8 0 0 1 8 8Z"/><path d="M8 11h8m-8 3h5"/></>,
+    community: <><circle cx="9" cy="7" r="3"/><path d="M3 20v-3a6 6 0 0 1 12 0v3m2-16a3 3 0 0 1 0 6m1 4a4 4 0 0 1 3 4v2"/></>,
+    other: <><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></>,
+    folder: <><path d="M3 6h7l2 3h9v11H3z" fill="currentColor" fillOpacity=".10"/><path d="M3 9h18"/></>,
+    message: <><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6"/></>,
+  };
+  return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round">{paths[kind] || paths.folder}</svg>;
 }
-function Chevron() {
-  return <svg className="r4-library-chevron" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m9 5 7 7-7 7"/></svg>;
+function Tile({ to, title, count, kind }: { to: string; title: string; count: string; kind: string }) {
+  return <Link className="r4-library-tile" to={to} style={{"--r4-tile-accent": categoryColors[kind] || "#d6a14d"} as React.CSSProperties}>
+    <span className="r4-library-tile-icon"><LibraryIcon kind={kind}/></span>
+    <span className="r4-library-tile-title">{title}</span>
+    <span className="r4-library-tile-count">{count}</span>
+  </Link>;
 }
 type EditTarget = { kind: "message"; id: string; title: string; text: string; language: string } | { kind: "folder"; id: string; name: string };
 
@@ -91,8 +110,15 @@ export default function R4LibraryPage() {
   const { lang } = useI18n();
   const en = lang === "en";
   const l = (english: string, norwegian: string) => en ? english : norwegian;
-  const { search } = useLocation();
+  const { search, pathname } = useLocation();
+  const navigate = useNavigate();
   const manage = new URLSearchParams(search).get("manage") === "1";
+  const path = pathname.slice(libraryBase.length).split("/").filter(Boolean);
+  const [routeCategory = "", routeFolder = "", routePart = "", routeFourth = "", routeFifth = ""] = path;
+  const routeSubfolder = routePart === "message" ? "" : routePart;
+  const routeMessage = routePart === "message" ? routeFourth : routeFourth === "message" ? routeFifth : "";
+  const linkTo = (categoryId = "", rootId = "", childId = "", messageId = "") =>
+    libraryBase + [categoryId, rootId, childId, ...(messageId ? ["message", messageId] : [])].filter(Boolean).map(encodeURIComponent).map(part => "/" + part).join("") + (manage ? "?manage=1" : "");
   const [catalogue, setCatalogue] = useState<Catalogue | null>(null);
   const [loadError, setLoadError] = useState("");
   const [query, setQuery] = useState("");
@@ -120,22 +146,32 @@ export default function R4LibraryPage() {
   const [pending, setPending] = useState<Pending[]>([]);
   const [adminError, setAdminError] = useState("");
   const [adminBusy, setAdminBusy] = useState(false);
-  const [openFolders, setOpenFolders] = useState<Set<string>>(new Set());
-  const [openMessages, setOpenMessages] = useState<Set<string>>(new Set());
-  const [closedFilteredFolders, setClosedFilteredFolders] = useState<Set<string>>(new Set());
   const [editing, setEditing] = useState<EditTarget | null>(null);
   const [editError, setEditError] = useState("");
   const [editBusy, setEditBusy] = useState(false);
-  const toggle = (setter: React.Dispatch<React.SetStateAction<Set<string>>>, id: string) =>
-    setter(previous => { const next = new Set(previous); if (next.has(id)) next.delete(id); else next.add(id); return next; });
   const isAdmin = manage && !!adminKey;
   const folders = catalogue?.folders || [];
   const siteKey = catalogue?.siteKey || "";
   const categoryName = (id: string) => { const cat = categories.find(item => item[0] === id); return cat ? l(cat[1], cat[2]) : id; };
+  const activeCategory = categories.find(item => item[0] === routeCategory);
+  const activeRoot = folders.find(folder => folder.id === routeFolder && folder.category === routeCategory);
+  const activeChild = activeRoot?.children.find(folder => folder.id === routeSubfolder);
+  const activeFolder = activeChild || activeRoot;
+  const activeMessage = activeFolder?.messages.find(item => item.id === routeMessage);
+  const validShape = path.length <= 5 && (path.length < 4 || (routePart === "message" && path.length === 4) || (routeFourth === "message" && path.length === 5));
+  const invalidPath = !!catalogue && (!validShape || (!!routeCategory && !activeCategory) || (!!routeFolder && !activeRoot) || (!!routeSubfolder && !activeChild) || (!!routeMessage && !activeMessage) || (routePart === "message" && !routeMessage));
+  const parentLink = routeMessage ? linkTo(routeCategory, routeFolder, routeSubfolder) : routeSubfolder ? linkTo(routeCategory, routeFolder) : routeFolder ? linkTo(routeCategory) : linkTo();
   const categoryFolders = folders.filter(folder => folder.category === category);
   const selectedFolder = categoryFolders.find(folder => folder.id === folderId);
   function chooseCategory(value: string) { setCategory(value); setFolderId(""); setNewFolder(""); setSubfolderChoice(""); setNewSubfolder(""); }
   function chooseFolder(value: string) { setFolderId(value); setNewFolder(""); setSubfolderChoice(""); setNewSubfolder(""); }
+  function openContribution() {
+    chooseCategory(activeCategory ? routeCategory : "");
+    setFolderId(activeRoot?.id || "");
+    setSubfolderChoice(activeChild?.id || "");
+    setFeedback(""); setError(""); setShowForm(true);
+  }
+  useEffect(() => { setQuery(""); setFilterLanguage(""); setCopyStatus(""); }, [pathname]);
   const errorText = (code: string) => {
     switch (code) {
       case "duplicate": return l("This message already exists or is awaiting approval.", "Meldingen finnes allerede eller venter på godkjenning.");
@@ -202,6 +238,7 @@ export default function R4LibraryPage() {
     try {
       await api("moderate", { id, decision }, adminKey);
       await refresh(); await reloadPending(adminKey);
+      if (decision === "remove" && routeMessage === id) navigate(parentLink, {replace: true});
     } catch (err) { setAdminError(code(err)); }
     finally { setAdminBusy(false); }
   }
@@ -231,7 +268,7 @@ export default function R4LibraryPage() {
       setFeedback(result.status);
       if (result.status === "published") {
         await refresh();
-        setOpenFolders(previous => new Set(previous).add("category:" + category).add(result.folderId).add(result.targetId));
+        navigate(linkTo(category, result.folderId, result.targetId === result.folderId ? "" : result.targetId));
         setFolderId(result.folderId);
         setNewFolder("");
         setSubfolderChoice(result.targetId === result.folderId ? "" : result.targetId);
@@ -255,65 +292,49 @@ export default function R4LibraryPage() {
   }
   const term = query.trim().toLocaleLowerCase();
   const filtering = !!term || !!filterLanguage;
-  useEffect(() => { setClosedFilteredFolders(new Set()); }, [query, filterLanguage]);
-  function filterFolder(folder: Folder, path: string): Folder {
-    const fullPath = path + " " + folder.name;
-    return {
-      ...folder,
-      messages: folder.messages.filter(item =>
-        (!filterLanguage || item.language === filterLanguage) &&
-        (!term || (fullPath + " " + item.title + " " + item.text).toLocaleLowerCase().includes(term))),
-      children: folder.children.map(child => filterFolder(child, fullPath)).filter(child => countMessages(child) > 0),
-    };
-  }
-  const filtered = folders.map(folder => filterFolder(folder, categoryName(folder.category))).filter(folder => countMessages(folder) > 0);
-  const expandedFor = (id: string) => filtering ? !closedFilteredFolders.has(id) : openFolders.has(id);
-  const toggleFolder = (id: string) => filtering ? toggle(setClosedFilteredFolders, id) : toggle(setOpenFolders, id);
   const countLabel = (count: number) => count + " " + (count === 1 ? l("message", "melding") : l("messages", "meldinger"));
-  function renderFolder(folder: Folder, nested = false): React.ReactNode {
-    const expanded = expandedFor(folder.id);
-    return <section className={"r4-library-tree-folder" + (nested ? " r4-library-subfolder" : "")} key={folder.id}>
-      <div className="r4-library-folder-row">
-        <h3><button type="button" className="r4-library-disclosure" aria-expanded={expanded} onClick={() => toggleFolder(folder.id)}>
-          <FolderIcon/><span className="r4-library-folder-label">{folder.name}<small>{countLabel(countMessages(folder))}</small></span><Chevron/>
-        </button></h3>
-        {isAdmin && <button type="button" className="status-button r4-library-secondary" disabled={adminBusy} onClick={() => startEdit({kind:"folder", id:folder.id, name:folder.name})}>{l("Rename", "Endre navn")}</button>}
-      </div>
-      {expanded && <div className="r4-library-folder-content">
-        {folder.children.map(child => renderFolder(child, true))}
-        {folder.messages.map(item => {
-          const visible = openMessages.has(item.id);
-          return <article className="r4-library-message" key={item.id}>
-            <div className="r4-library-message-row">
-              <h4><button type="button" className="r4-library-disclosure" aria-expanded={visible} onClick={() => toggle(setOpenMessages,item.id)}>
-                <span className="r4-library-folder-label">{item.title}<small>{languageName(item.language)}</small></span><Chevron/>
-              </button></h4>
-              <button type="button" className="status-button r4-library-secondary" onClick={() => void copy(item)}>{copyStatus === item.id ? l("Copied!", "Kopiert!") : l("Copy message", "Kopier melding")}</button>
-            </div>
-            {visible && <div className="r4-library-message-detail">
-              <p className="r4-library-message-text">{item.text}</p>
-              <div className="r4-library-actions">
-                <a href={report(item, folder)}>{l("Report", "Rapporter")}</a>
-                {isAdmin && <>
-                  <button type="button" className="status-button r4-library-secondary" disabled={adminBusy} onClick={() => startEdit({kind:"message", ...item})}>{l("Edit", "Rediger")}</button>
-                  <button type="button" className="status-button r4-library-danger" disabled={adminBusy} onClick={() => void moderate(item.id, "remove")}>{l("Remove", "Fjern")}</button>
-                </>}
-              </div>
-            </div>}
-          </article>;
-        })}
-      </div>}
-    </section>;
+  const scopeRoots = activeFolder ? [activeFolder] : folders.filter(folder => !routeCategory || folder.category === routeCategory);
+  type SearchHit = {item: Message; folder: Folder; rootId: string; childId: string; label: string};
+  const hits: SearchHit[] = [];
+  if (filtering) {
+    const collect = (folder: Folder, rootId: string, childId: string, label: string) => {
+      for (const item of folder.messages) {
+        if ((!filterLanguage || item.language === filterLanguage) && (!term || (label + " " + item.title + " " + item.text).toLocaleLowerCase().includes(term))) {
+          hits.push({item, folder, rootId, childId, label});
+        }
+      }
+      for (const child of folder.children) collect(child, rootId, child.id, label + " / " + child.name);
+    };
+    for (const folder of scopeRoots) {
+      const root = folder.parentId ? activeRoot : folder;
+      if (root) collect(folder, root.id, folder.parentId ? folder.id : "", [categoryName(folder.category), root.name, folder.parentId ? folder.name : ""].filter(Boolean).join(" / "));
+    }
   }
+  function renderMessageRow(item: Message, to: string, context?: string) {
+    return <article className="r4-library-list-row" key={item.id}>
+      <Link className="r4-library-message-link" to={to}>
+        <span className="r4-library-file-icon"><LibraryIcon kind="message"/></span>
+        <span className="r4-library-list-label"><strong>{item.title}</strong><small>{context ? context + " · " : ""}{languageName(item.language)}</small></span>
+      </Link>
+      <button type="button" className="status-button r4-library-secondary" onClick={() => void copy(item)}>{copyStatus === item.id ? l("Copied!", "Kopiert!") : l("Copy", "Kopier")}</button>
+    </article>;
+  }
+  const viewTitle = activeMessage?.title || activeFolder?.name || (activeCategory ? categoryName(routeCategory) : l("Explore the library", "Utforsk biblioteket"));
+  const breadcrumbs = [
+    {label: l("Library", "Bibliotek"), to: linkTo()},
+    ...(activeCategory ? [{label: categoryName(routeCategory), to: linkTo(routeCategory)}] : []),
+    ...(activeRoot ? [{label: activeRoot.name, to: linkTo(routeCategory, activeRoot.id)}] : []),
+    ...(activeChild ? [{label: activeChild.name, to: linkTo(routeCategory, routeFolder, activeChild.id)}] : []),
+    ...(activeMessage ? [{label: activeMessage.title, to: linkTo(routeCategory, routeFolder, routeSubfolder, activeMessage.id)}] : []),
+  ];
 
   return (
     <main className="page r4-library">
       <section className="fs-hero">
         <Link to="/r4">← {l("Back to R4", "Tilbake til R4")}</Link>
         <h1>R4 Community Message Library</h1>
-        <p>{l("Find ready-to-use messages, copy them for free or share your own templates with the community.", "Finn ferdige standardmeldinger, kopier dem gratis eller del dine egne med andre.")}</p>
-        <p>{l("No account or app required.", "Du trenger verken konto eller app.")}</p>
-        {(!manage || isAdmin) && <button type="button" className="status-button" onClick={() => {setShowForm(value => !value); setFeedback(""); setError("");}}>
+        {!routeCategory && <><p>{l("Find ready-to-use messages, copy them for free or share your own templates with the community.", "Finn ferdige standardmeldinger, kopier dem gratis eller del dine egne med andre.")}</p><p>{l("No account or app required.", "Du trenger verken konto eller app.")}</p></>}
+        {(!manage || isAdmin) && <button type="button" className="status-button" onClick={openContribution}>
           {isAdmin ? l("Add a message", "Legg til melding") : l("Contribute a message", "Bidra med en melding")}
         </button>}
       </section>
@@ -424,11 +445,21 @@ export default function R4LibraryPage() {
         </form>
       </LibraryModal>}
 
-      <section className="r4-library-panel">
-        <h2>{l("Browse the library", "Bla i biblioteket")}</h2>
+      <section className="r4-library-panel r4-library-browser">
+        <nav className="r4-library-breadcrumbs" aria-label={l("Library navigation", "Bibliotekets navigasjon")}>
+          {breadcrumbs.map((crumb, index) => <React.Fragment key={crumb.to}>
+            {index > 0 && <span aria-hidden="true">/</span>}
+            {index === breadcrumbs.length - 1 && !invalidPath ? <span aria-current="page">{crumb.label}</span> : <Link to={crumb.to}>{crumb.label}</Link>}
+          </React.Fragment>)}
+        </nav>
+        {routeCategory && <Link className="r4-library-back" to={invalidPath ? linkTo() : parentLink}>← {l("Back", "Tilbake")}</Link>}
+        <div className="r4-library-view-heading">
+          <h2>{viewTitle}</h2>
+          {isAdmin && activeFolder && !activeMessage && !invalidPath && <button type="button" className="status-button r4-library-secondary" disabled={adminBusy} onClick={() => startEdit({kind:"folder",id:activeFolder.id,name:activeFolder.name})}>{l("Rename folder", "Endre mappenavn")}</button>}
+        </div>
         <div className="r4-library-filters">
           <label>{l("Search messages and folders", "Søk i meldinger og mapper")}
-            <input type="search" value={query} onChange={e => setQuery(e.target.value)} />
+            <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder={activeFolder ? activeFolder.name : activeCategory ? categoryName(routeCategory) : l("Entire library", "Hele biblioteket")} />
           </label>
           <label>{l("Language", "Språk")}
             <select value={filterLanguage} onChange={e => setFilterLanguage(e.target.value)}>
@@ -437,26 +468,40 @@ export default function R4LibraryPage() {
             </select>
           </label>
         </div>
+        {copyStatus === "error" && <p role="alert">{l("Could not copy automatically. Open the message and copy the text manually.", "Kunne ikke kopiere automatisk. Åpne meldingen og kopier teksten manuelt.")}</p>}
         {loadError ? <div role="alert"><p>{errorText(loadError)}</p><button type="button" className="status-button" onClick={() => void refresh()}>{l("Try again", "Prøv igjen")}</button></div> :
           !catalogue ? <p role="status">{l("Loading library…", "Laster biblioteket…")}</p> :
-          !filtered.length ? <p>{folders.length ? l("No matching messages.", "Ingen meldinger samsvarer med søket.") : l("The library is new. Be the first to contribute!", "Biblioteket er nytt. Bli den første til å bidra!")}</p> : null}
-        {copyStatus === "error" && <p role="alert">{l("Could not copy automatically. Select and copy the text manually.", "Kunne ikke kopiere automatisk. Marker og kopier teksten manuelt.")}</p>}
-        <div className="r4-library-folders">
-          {catalogue && categories.map(([id, english, norwegian]) => {
-            const roots = filtered.filter(folder => folder.category === id);
-            if (filtering && !roots.length) return null;
-            const key = "category:" + id;
-            const expanded = expandedFor(key);
-            return <section className="intro-card r4-library-folder r4-library-category" key={id}>
-              <h3><button type="button" className="r4-library-disclosure" aria-expanded={expanded} onClick={() => toggleFolder(key)}>
-                <FolderIcon/><span className="r4-library-folder-label">{l(english, norwegian)}<small>{countLabel(roots.reduce((sum, folder) => sum + countMessages(folder), 0))}</small></span><Chevron/>
-              </button></h3>
-              {expanded && <div className="r4-library-category-content">
-                {roots.length ? roots.map(folder => renderFolder(folder)) : <p className="r4-library-empty">{l("No messages yet.", "Ingen meldinger ennå.")}</p>}
+          invalidPath ? <div className="r4-library-empty"><p>{l("This folder or message is no longer available.", "Denne mappen eller meldingen er ikke lenger tilgjengelig.")}</p><Link to={linkTo()}>{l("Back to library", "Tilbake til biblioteket")}</Link></div> :
+          filtering ? <div className="r4-library-results">
+            <div className="r4-library-view-heading"><h3>{l("Search results", "Søkeresultater")} ({hits.length})</h3><button type="button" className="status-button r4-library-secondary" onClick={() => {setQuery("");setFilterLanguage("");}}>{l("Clear filters", "Nullstill søk")}</button></div>
+            {hits.length ? <div className="r4-library-message-list">{hits.map(hit => renderMessageRow(hit.item, linkTo(hit.folder.category, hit.rootId, hit.childId, hit.item.id), hit.label))}</div> : <p>{l("No matching messages.", "Ingen meldinger samsvarer med søket.")}</p>}
+          </div> :
+          activeMessage && activeFolder ? <article className="r4-library-message-card">
+            <p className="r4-library-message-language">{languageName(activeMessage.language)}</p>
+            <p className="r4-library-message-text" dir="auto">{activeMessage.text}</p>
+            <div className="r4-library-actions">
+              <button type="button" className="status-button" onClick={() => void copy(activeMessage)}>{copyStatus === activeMessage.id ? l("Copied!", "Kopiert!") : l("Copy message", "Kopier melding")}</button>
+              <a href={report(activeMessage, activeFolder)}>{l("Report", "Rapporter")}</a>
+              {isAdmin && <>
+                <button type="button" className="status-button r4-library-secondary" disabled={adminBusy} onClick={() => startEdit({kind:"message", ...activeMessage})}>{l("Edit", "Rediger")}</button>
+                <button type="button" className="status-button r4-library-danger" disabled={adminBusy} onClick={() => void moderate(activeMessage.id, "remove")}>{l("Remove", "Fjern")}</button>
+              </>}
+            </div>
+          </article> :
+          <>
+            {!activeCategory ? <div className="r4-library-tile-grid">
+              {categories.map(([id, english, norwegian]) => <Tile key={id} to={linkTo(id)} title={l(english,norwegian)} kind={id} count={countLabel(folders.filter(folder => folder.category === id).reduce((sum, folder) => sum + countMessages(folder), 0))}/>)}
+            </div> : <>
+              {(activeFolder ? activeFolder.children : scopeRoots).length > 0 && <div className="r4-library-tile-grid">
+                {(activeFolder ? activeFolder.children : scopeRoots).map(folder => <Tile key={folder.id} to={folder.parentId ? linkTo(routeCategory, folder.parentId, folder.id) : linkTo(routeCategory, folder.id)} title={folder.name} kind="folder" count={countLabel(countMessages(folder))}/>)}
               </div>}
-            </section>;
-          })}
-        </div>
+              {activeFolder && activeFolder.messages.length > 0 && <div className="r4-library-message-list-section">
+                <h3>{l("Messages", "Meldinger")} ({activeFolder.messages.length})</h3>
+                <div className="r4-library-message-list">{activeFolder.messages.map(item => renderMessageRow(item, linkTo(routeCategory, routeFolder, routeSubfolder, item.id)))}</div>
+              </div>}
+              {!(activeFolder ? countMessages(activeFolder) : scopeRoots.length) && <div className="r4-library-empty"><span className="r4-library-file-icon"><LibraryIcon kind="folder"/></span><p>{l("No messages yet. Be the first to contribute!", "Ingen meldinger ennå. Bli den første til å bidra!")}</p></div>}
+            </>}
+          </>}
         <p aria-live="polite" className="r4-library-sr">{copyStatus && copyStatus !== "error" ? l("Message copied", "Meldingen er kopiert") : ""}</p>
       </section>
     </main>

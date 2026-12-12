@@ -65,3 +65,44 @@
 .r4-library-subfolder { background: var(--mcl-bg); margin-left: .4rem; }
 .r4-library-empty { color: var(--mcl-muted); margin: .6rem; }
 @media (max-width: 520px) { .r4-library-tree-folder { padding: .35rem .45rem; } .r4-library-subfolder { margin-left: 0; } }
+
+/* Browse one level at a time. Tracks are capped so a single tile never stretches. */
+.r4-library-browser { margin-top: 1.4rem; }
+.r4-library-breadcrumbs { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; color: var(--mcl-muted); font-size: .9rem; margin-bottom: .8rem; overflow-wrap: anywhere; }
+.r4-library-breadcrumbs [aria-current="page"] { color: var(--mcl-text); font-weight: 600; }
+.r4-library-back { display: inline-flex; align-items: center; min-height: 36px; margin-bottom: .35rem; font-weight: 600; }
+.r4-library-view-heading { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.r4-library-view-heading h2, .r4-library-view-heading h3 { margin: 0; overflow-wrap: anywhere; min-width: 0; }
+.r4-library-tile-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(0, 178px)); gap: 14px; max-width: 754px; justify-content: start; }
+.r4-library-tile { aspect-ratio: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .5rem; padding: .85rem .65rem; border: 1px solid var(--mcl-border); border-radius: 16px; background: var(--mcl-surface); color: var(--mcl-text); text-align: center; box-shadow: var(--mcl-shadow); transition: border-color .16s, transform .16s; }
+.r4-library-tile:hover { opacity: 1; color: var(--mcl-text); border-color: var(--mcl-accent); transform: translateY(-2px); }
+.r4-library-tile-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 13px; color: var(--r4-tile-accent); background: color-mix(in srgb, var(--r4-tile-accent) 13%, var(--mcl-surface)); flex-shrink: 0; }
+.r4-library-tile-icon svg { width: 32px; height: 32px; }
+.r4-library-tile-title { font-size: .95rem; line-height: 1.3; font-weight: 700; max-width: 100%; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.r4-library-tile-count { font-size: .78rem; line-height: 1.2; color: var(--mcl-muted); }
+.r4-library-message-list-section { margin-top: 1.5rem; }
+.r4-library-message-list-section h3 { margin-bottom: .65rem; }
+.r4-library-message-list, .r4-library-message-card { border: 1px solid var(--mcl-border); background: var(--mcl-surface); border-radius: 14px; padding: .4rem 1rem; max-width: 850px; }
+.r4-library-list-row { display: flex; align-items: center; gap: .65rem; padding: .65rem 0; border-bottom: 1px solid var(--mcl-border); }
+.r4-library-list-row:last-child { border-bottom: none; }
+.r4-library-message-link { flex: 1; min-width: 0; display: flex; align-items: center; gap: .65rem; color: var(--mcl-text); padding: .25rem 0; }
+.r4-library-message-link:hover { color: var(--mcl-accent); }
+.r4-library-file-icon { flex: 0 0 28px; color: var(--mcl-accent); display: inline-flex; width: 28px; }
+.r4-library-file-icon svg { width: 28px; height: 28px; }
+.r4-library-list-label { min-width: 0; overflow-wrap: anywhere; }
+.r4-library-list-label small { display: block; margin-top: .2rem; color: var(--mcl-muted); font-size: .8rem; }
+.r4-library-message-card { padding: 1.15rem; }
+.r4-library-message-card .r4-library-message-text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.65; margin: 1rem 0 1.4rem; }
+.r4-library-message-language { font-size: .85rem; color: var(--mcl-muted); margin: 0; }
+.r4-library-empty { max-width: 754px; padding: 1.3rem; border: 1px dashed var(--mcl-border); border-radius: 12px; color: var(--mcl-muted); }
+.r4-library-empty p { margin: .5rem 0; }
+@media (max-width: 440px) {
+  .r4-library-tile-grid { grid-template-columns: repeat(2, minmax(0, 178px)); gap: 10px; }
+  .r4-library-tile { padding: .5rem; gap: .35rem; }
+  .r4-library-tile-icon { width: 38px; height: 38px; }
+  .r4-library-tile-icon svg { width: 26px; height: 26px; }
+  .r4-library-tile-title { font-size: .85rem; }
+  .r4-library-list-row { gap: .45rem; }
+  .r4-library-message-list { padding: .25rem .65rem; }
+}
+@media (prefers-reduced-motion: reduce) { .r4-library-tile { transition: none; } .r4-library-tile:hover { transform: none; } }

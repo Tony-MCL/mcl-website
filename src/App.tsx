@@ -112,7 +112,7 @@ const AppShell: React.FC = () => {
           <Route path="/findback" element={<FindBackPage />} />
           <Route path="/fury-o" element={<FuryOPage />} />
           <Route path="/r4" element={<R4Page />} />
-          <Route path="/r4/library" element={<R4LibraryPage />} />
+          <Route path="/r4/library/*" element={<R4LibraryPage />} />
           <Route path="/mosaic-me" element={<MosaicMePage />} />
           <Route path="/bop" element={<BopGamePage />} />
           <Route path="/mine-oppdrag" element={<MineOppdragPage />} />
