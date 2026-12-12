@@ -28,7 +28,7 @@ async function verify(token, env, url) {
 async function folderHash(name) {
   return Array.from(await digest(normalize(name)), n => n.toString(16).padStart(2, "0")).join("");
 }
-const categories = new Set(["gaming","work","customer-service","everyday","community","other"]);
+const categories = new Set(["gaming","work","customer-service","everyday","community","ascii-art","other"]);
 async function knownFolders(db) {
   const { results } = await db.prepare("SELECT id, category, parent_id, name, name_key FROM r4_folders").all();
   return results;
@@ -57,7 +57,7 @@ function publicFolders(rows, messages) {
   return roots.sort((a,b) => a.name.localeCompare(b.name));
 }
 function validMessage(title, body, language) {
-  return title && title.length <= 120 && body && body.length <= 4000 && languages.has(language);
+  return title && title.length <= 120 && body.trim() && body.length <= 4000 && languages.has(language);
 }
 function publicMessage(row) {
   return { id: row.id, title: row.title, text: row.body, language: row.language };
@@ -108,7 +108,7 @@ export async function onRequest({ request, env }) {
       const subfolder = clean(data.subfolder).replace(/\s+/g, " ");
       const subfolderId = clean(data.subfolderId);
       const title = clean(data.title);
-      const body = clean(data.text);
+      const body = typeof data.text === "string" ? data.text : "";
       const language = clean(data.language);
       if (!categories.has(category) || (!folderId && !folder) || folder.length > 80 || subfolder.length > 80 || !validMessage(title, body, language) || data.consent !== true) return fail("invalid_fields", 400);
       const isAdmin = await admin(request, env);
@@ -133,7 +133,7 @@ export async function onRequest({ request, env }) {
     if (action === "edit" || action === "rename_folder") {
       if (!await admin(request, env)) return fail("unauthorized", 401);
       if (action === "edit") {
-        const id = clean(data.id), title = clean(data.title), body = clean(data.text), language = clean(data.language);
+        const id = clean(data.id), title = clean(data.title), body = typeof data.text === "string" ? data.text : "", language = clean(data.language);
         if (!/^[a-f0-9-]{36}$/.test(id) || !validMessage(title, body, language)) return fail("invalid_fields", 400);
         const result = await db.prepare("UPDATE OR IGNORE r4_messages SET title = ?, title_key = ?, body = ?, language = ? WHERE id = ? AND status = 'published'").bind(title, normalize(title), body, language, id).run();
         if (result.meta.changes) return json({ ok: true });

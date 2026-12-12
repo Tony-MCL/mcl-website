@@ -15,7 +15,7 @@ type Turnstile = {
   remove: (id: string) => void;
 };
 const apiPath = "/api/r4-library";
-const categories = [["gaming","Gaming","Spill"],["work","Work and business","Jobb og næringsliv"],["customer-service","Customer service","Kundeservice"],["everyday","Everyday communication","Hverdagskommunikasjon"],["community","Communities and groups","Fellesskap og grupper"],["other","Other","Annet"]];
+const categories = [["gaming","Gaming","Spill"],["work","Work and business","Jobb og næringsliv"],["customer-service","Customer service","Kundeservice"],["everyday","Everyday communication","Hverdagskommunikasjon"],["community","Communities and groups","Fellesskap og grupper"],["ascii-art","ASCII art","ASCII art"],["other","Other","Annet"]];
 const countMessages = (folder: Folder): number => folder.messages.length + folder.children.reduce((sum, child) => sum + countMessages(child), 0);
 const langs = [["ar","العربية"],["zh","中文"],["cs","Čeština"],["da","Dansk"],["de","Deutsch"],["en","English"],["es","Español"],["fi","Suomi"],["fr","Français"],["el","Ελληνικά"],["hi","हिन्दी"],["id","Bahasa Indonesia"],["it","Italiano"],["ja","日本語"],["ko","한국어"],["nl","Nederlands"],["no","Norsk"],["pl","Polski"],["pt","Português"],["ro","Română"],["ru","Русский"],["sv","Svenska"],["th","ไทย"],["tr","Türkçe"],["uk","Українська"],["vi","Tiếng Việt"],["other","Other"]].sort((a, b) => a[0] === "other" ? 1 : b[0] === "other" ? -1 : a[1].localeCompare(b[1]));
 const languageName = (code: string) => langs.find(([id]) => id === code)?.[1] || code;
@@ -82,7 +82,7 @@ function LibraryModal({ title, closeLabel, busy, onClose, children, compact = fa
 const libraryBase = "/r4/library";
 const categoryColors: Record<string, string> = {
   gaming: "#72a9f8", work: "#a58af5", "customer-service": "#56b89c",
-  everyday: "#d6a14d", community: "#ce83b4", other: "#929fb7",
+  everyday: "#d6a14d", community: "#ce83b4", "ascii-art": "#65c5cd", other: "#929fb7", contribute: "#a78bfa",
 };
 function LibraryIcon({ kind }: { kind: string }) {
   const paths: Record<string, React.ReactNode> = {
@@ -91,6 +91,8 @@ function LibraryIcon({ kind }: { kind: string }) {
     "customer-service": <><path d="M3 13v-2a9 9 0 0 1 18 0v2M21 17v1a3 3 0 0 1-3 3h-4"/><rect x="3" y="11" width="4" height="7" rx="2"/><rect x="17" y="11" width="4" height="7" rx="2"/></>,
     everyday: <><path d="M21 11a8 8 0 0 1-8 8H7l-4 3 1-5a8 8 0 0 1 0-12 8 8 0 0 1 6-2h3a8 8 0 0 1 8 8Z"/><path d="M8 11h8m-8 3h5"/></>,
     community: <><circle cx="9" cy="7" r="3"/><path d="M3 20v-3a6 6 0 0 1 12 0v3m2-16a3 3 0 0 1 0 6m1 4a4 4 0 0 1 3 4v2"/></>,
+    "ascii-art": <><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m9 8-3 4 3 4m6-8 3 4-3 4m-3-8-2 8"/></>,
+    contribute: <><circle cx="12" cy="12" r="9"/><path d="M12 8v8m-4-4h8"/></>,
     other: <><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></>,
     folder: <><path d="M3 6h7l2 3h9v11H3z" fill="currentColor" fillOpacity=".10"/><path d="M3 9h18"/></>,
     message: <><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6"/></>,
@@ -291,7 +293,7 @@ export default function R4LibraryPage() {
     return "mailto:post@morningcoffeelabs.no?subject=" + subject + "&body=" + body;
   }
   const term = query.trim().toLocaleLowerCase();
-  const filtering = !!term || !!filterLanguage;
+  const filtering = !!routeCategory && (!!term || !!filterLanguage);
   const countLabel = (count: number) => count + " " + (count === 1 ? l("message", "melding") : l("messages", "meldinger"));
   const scopeRoots = activeFolder ? [activeFolder] : folders.filter(folder => !routeCategory || folder.category === routeCategory);
   type SearchHit = {item: Message; folder: Folder; rootId: string; childId: string; label: string};
@@ -331,10 +333,10 @@ export default function R4LibraryPage() {
   return (
     <main className="page r4-library">
       <section className="fs-hero">
-        <Link to="/r4">← {l("Back to R4", "Tilbake til R4")}</Link>
+        <Link className="r4-library-back" to={routeCategory ? (invalidPath ? linkTo() : parentLink) : "/r4"}>← {routeCategory ? l("Back", "Tilbake") : l("Back to R4", "Tilbake til R4")}</Link>
         <h1>R4 Community Message Library</h1>
         {!routeCategory && <><p>{l("Find ready-to-use messages, copy them for free or share your own templates with the community.", "Finn ferdige standardmeldinger, kopier dem gratis eller del dine egne med andre.")}</p><p>{l("No account or app required.", "Du trenger verken konto eller app.")}</p></>}
-        {(!manage || isAdmin) && <button type="button" className="status-button" onClick={openContribution}>
+        {routeCategory && (!manage || isAdmin) && <button type="button" className="status-button" onClick={openContribution}>
           {isAdmin ? l("Add a message", "Legg til melding") : l("Contribute a message", "Bidra med en melding")}
         </button>}
       </section>
@@ -352,7 +354,7 @@ export default function R4LibraryPage() {
           {!pending.length && <p>{l("Nothing awaiting approval.", "Ingen meldinger venter på godkjenning.")}</p>}
           {pending.map(item => <article key={item.id} className="r4-library-message">
             <strong>{item.title}</strong><small>{[item.category ? categoryName(item.category) : "", item.parent_name, item.folder_name].filter(Boolean).join(" / ")} · {languageName(item.language)}</small>
-            <p className="r4-library-message-text">{item.body}</p>
+            {item.category === "ascii-art" ? <pre className="r4-library-ascii" dir="ltr">{item.body}</pre> : <p className="r4-library-message-text">{item.body}</p>}
             <div className="r4-library-actions">
               <button type="button" className="status-button" disabled={adminBusy} onClick={() => void moderate(item.id, "approve")}>{l("Approve", "Godkjenn")}</button>
               <button type="button" className="status-button" disabled={adminBusy} onClick={() => void moderate(item.id, "reject")}>{l("Reject", "Avvis")}</button>
@@ -400,7 +402,7 @@ export default function R4LibraryPage() {
             </select>
           </label>
           <label>{l("Message", "Melding")}
-            <textarea required rows={6} maxLength={4000} value={message} onChange={e => setMessage(e.target.value)} />
+            <textarea className={category === "ascii-art" ? "r4-library-ascii-input" : undefined} required rows={6} maxLength={4000} value={message} onChange={e => setMessage(e.target.value)} />
             <small>{message.length} / 4000</small>
           </label>
           <label className="r4-library-consent"><input type="checkbox" required checked={consent} onChange={e => setConsent(e.target.checked)} />
@@ -434,7 +436,7 @@ export default function R4LibraryPage() {
               <select value={editing.language} onChange={e => setEditing({...editing, language: e.target.value})}>{langs.map(([id, name]) => <option key={id} value={id}>{id === "other" ? l("Other", "Annet") : name}</option>)}</select>
             </label>
             <label>{l("Message", "Melding")}
-              <textarea required rows={6} maxLength={4000} value={editing.text} onChange={e => setEditing({...editing, text: e.target.value})} />
+              <textarea className={routeCategory === "ascii-art" ? "r4-library-ascii-input" : undefined} required rows={6} maxLength={4000} value={editing.text} onChange={e => setEditing({...editing, text: e.target.value})} />
             </label>
           </>}
           {editError && <p role="alert">{errorText(editError)}</p>}
@@ -446,18 +448,17 @@ export default function R4LibraryPage() {
       </LibraryModal>}
 
       <section className="r4-library-panel r4-library-browser">
-        <nav className="r4-library-breadcrumbs" aria-label={l("Library navigation", "Bibliotekets navigasjon")}>
+        {routeCategory && <div className="r4-library-breadcrumbs" aria-label={l("Current location", "Gjeldende plassering")}>
           {breadcrumbs.map((crumb, index) => <React.Fragment key={crumb.to}>
             {index > 0 && <span aria-hidden="true">/</span>}
-            {index === breadcrumbs.length - 1 && !invalidPath ? <span aria-current="page">{crumb.label}</span> : <Link to={crumb.to}>{crumb.label}</Link>}
+            <span aria-current={index === breadcrumbs.length - 1 && !invalidPath ? "page" : undefined}>{crumb.label}</span>
           </React.Fragment>)}
-        </nav>
-        {routeCategory && <Link className="r4-library-back" to={invalidPath ? linkTo() : parentLink}>← {l("Back", "Tilbake")}</Link>}
+        </div>}
         <div className="r4-library-view-heading">
           <h2>{viewTitle}</h2>
           {isAdmin && activeFolder && !activeMessage && !invalidPath && <button type="button" className="status-button r4-library-secondary" disabled={adminBusy} onClick={() => startEdit({kind:"folder",id:activeFolder.id,name:activeFolder.name})}>{l("Rename folder", "Endre mappenavn")}</button>}
         </div>
-        <div className="r4-library-filters">
+        {routeCategory && <div className="r4-library-filters">
           <label>{l("Search messages and folders", "Søk i meldinger og mapper")}
             <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder={activeFolder ? activeFolder.name : activeCategory ? categoryName(routeCategory) : l("Entire library", "Hele biblioteket")} />
           </label>
@@ -467,18 +468,18 @@ export default function R4LibraryPage() {
               {langs.map(([id, name]) => <option key={id} value={id}>{id === "other" ? l("Other", "Annet") : name}</option>)}
             </select>
           </label>
-        </div>
+        </div>}
         {copyStatus === "error" && <p role="alert">{l("Could not copy automatically. Open the message and copy the text manually.", "Kunne ikke kopiere automatisk. Åpne meldingen og kopier teksten manuelt.")}</p>}
         {loadError ? <div role="alert"><p>{errorText(loadError)}</p><button type="button" className="status-button" onClick={() => void refresh()}>{l("Try again", "Prøv igjen")}</button></div> :
           !catalogue ? <p role="status">{l("Loading library…", "Laster biblioteket…")}</p> :
-          invalidPath ? <div className="r4-library-empty"><p>{l("This folder or message is no longer available.", "Denne mappen eller meldingen er ikke lenger tilgjengelig.")}</p><Link to={linkTo()}>{l("Back to library", "Tilbake til biblioteket")}</Link></div> :
+          invalidPath ? <div className="r4-library-empty"><p>{l("This folder or message is no longer available.", "Denne mappen eller meldingen er ikke lenger tilgjengelig.")}</p></div> :
           filtering ? <div className="r4-library-results">
             <div className="r4-library-view-heading"><h3>{l("Search results", "Søkeresultater")} ({hits.length})</h3><button type="button" className="status-button r4-library-secondary" onClick={() => {setQuery("");setFilterLanguage("");}}>{l("Clear filters", "Nullstill søk")}</button></div>
             {hits.length ? <div className="r4-library-message-list">{hits.map(hit => renderMessageRow(hit.item, linkTo(hit.folder.category, hit.rootId, hit.childId, hit.item.id), hit.label))}</div> : <p>{l("No matching messages.", "Ingen meldinger samsvarer med søket.")}</p>}
           </div> :
           activeMessage && activeFolder ? <article className="r4-library-message-card">
             <p className="r4-library-message-language">{languageName(activeMessage.language)}</p>
-            <p className="r4-library-message-text" dir="auto">{activeMessage.text}</p>
+            {routeCategory === "ascii-art" ? <pre className="r4-library-ascii" dir="ltr">{activeMessage.text}</pre> : <p className="r4-library-message-text" dir="auto">{activeMessage.text}</p>}
             <div className="r4-library-actions">
               <button type="button" className="status-button" onClick={() => void copy(activeMessage)}>{copyStatus === activeMessage.id ? l("Copied!", "Kopiert!") : l("Copy message", "Kopier melding")}</button>
               <a href={report(activeMessage, activeFolder)}>{l("Report", "Rapporter")}</a>
@@ -491,6 +492,11 @@ export default function R4LibraryPage() {
           <>
             {!activeCategory ? <div className="r4-library-tile-grid">
               {categories.map(([id, english, norwegian]) => <Tile key={id} to={linkTo(id)} title={l(english,norwegian)} kind={id} count={countLabel(folders.filter(folder => folder.category === id).reduce((sum, folder) => sum + countMessages(folder), 0))}/>)}
+              {(!manage || isAdmin) && <button type="button" className="r4-library-tile r4-library-contribute-tile" style={{"--r4-tile-accent": categoryColors.contribute} as React.CSSProperties} onClick={openContribution}>
+                <span className="r4-library-tile-icon"><LibraryIcon kind="contribute"/></span>
+                <span className="r4-library-tile-title">{isAdmin ? l("Add a message", "Legg til melding") : l("Contribute a message", "Bidra med en melding")}</span>
+                <span className="r4-library-tile-count">{l("Share a template", "Del en standardtekst")}</span>
+              </button>}
             </div> : <>
               {(activeFolder ? activeFolder.children : scopeRoots).length > 0 && <div className="r4-library-tile-grid">
                 {(activeFolder ? activeFolder.children : scopeRoots).map(folder => <Tile key={folder.id} to={folder.parentId ? linkTo(routeCategory, folder.parentId, folder.id) : linkTo(routeCategory, folder.id)} title={folder.name} kind="folder" count={countLabel(countMessages(folder))}/>)}

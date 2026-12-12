@@ -15,7 +15,7 @@ CREATE INDEX IF NOT EXISTS r4_messages_folder ON r4_messages(folder_key, status)
 
 CREATE TABLE IF NOT EXISTS r4_folders (
   id TEXT PRIMARY KEY,
-  category TEXT NOT NULL CHECK (category IN ('gaming','work','customer-service','everyday','community','other')),
+  category TEXT NOT NULL CHECK (category IN ('gaming','work','customer-service','everyday','community','ascii-art','other')),
   parent_id TEXT NOT NULL DEFAULT '',
   name TEXT NOT NULL,
   name_key TEXT NOT NULL,

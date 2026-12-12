@@ -106,3 +106,8 @@
   .r4-library-message-list { padding: .25rem .65rem; }
 }
 @media (prefers-reduced-motion: reduce) { .r4-library-tile { transition: none; } .r4-library-tile:hover { transform: none; } }
+
+.r4-library-contribute-tile { font: inherit; cursor: pointer; border-style: dashed; }
+.r4-library-contribute-tile .r4-library-tile-title { color: var(--mcl-text); }
+.r4-library-ascii { font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace; font-size: .9rem; line-height: 1.35; white-space: pre; overflow-x: auto; max-width: 100%; padding: .8rem; margin: 1rem 0; background: var(--mcl-bg); border-radius: 8px; tab-size: 4; }
+.r4-library textarea.r4-library-ascii-input { font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace; white-space: pre; overflow-x: auto; tab-size: 4; }
