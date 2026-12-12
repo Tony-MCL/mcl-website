@@ -28,9 +28,33 @@ async function verify(token, env, url) {
 async function folderHash(name) {
   return Array.from(await digest(normalize(name)), n => n.toString(16).padStart(2, "0")).join("");
 }
+const categories = new Set(["gaming","work","customer-service","everyday","community","other"]);
 async function knownFolders(db) {
-  const { results } = await db.prepare("SELECT folder_key, folder_name FROM r4_messages GROUP BY folder_key, folder_name ORDER BY MIN(created_at), folder_key").all();
+  const { results } = await db.prepare("SELECT id, category, parent_id, name, name_key FROM r4_folders").all();
   return results;
+}
+async function resolveFolder(db, category, parentId, requestedId, name) {
+  if (requestedId) {
+    const folder = await db.prepare("SELECT * FROM r4_folders WHERE id = ? AND category = ? AND parent_id = ?").bind(requestedId, category, parentId).first();
+    return folder || null;
+  }
+  const key = normalize(name);
+  const id = await folderHash(crypto.randomUUID());
+  await db.prepare("INSERT OR IGNORE INTO r4_folders (id, category, parent_id, name, name_key) VALUES (?, ?, ?, ?, ?)").bind(id, category, parentId, name, key).run();
+  return await db.prepare("SELECT * FROM r4_folders WHERE category = ? AND parent_id = ? AND name_key = ?").bind(category, parentId, key).first();
+}
+function publicFolders(rows, messages) {
+  const groups = new Map(rows.map(row => [row.id, { id: row.id, name: row.name, category: row.category, parentId: row.parent_id, messages: [], children: [] }]));
+  for (const row of messages) {
+    const folder = groups.get(row.folder_key);
+    if (folder) folder.messages.push(publicMessage(row));
+  }
+  for (const folder of groups.values()) {
+    if (folder.parentId && folder.messages.length) groups.get(folder.parentId)?.children.push(folder);
+  }
+  const roots = [...groups.values()].filter(folder => !folder.parentId && (folder.messages.length || folder.children.length));
+  for (const root of roots) root.children.sort((a,b) => a.name.localeCompare(b.name));
+  return roots.sort((a,b) => a.name.localeCompare(b.name));
 }
 function validMessage(title, body, language) {
   return title && title.length <= 120 && body && body.length <= 4000 && languages.has(language);
@@ -46,12 +70,7 @@ export async function onRequest({ request, env }) {
   try {
     if (request.method === "GET" && action === "library") {
       const { results } = await db.prepare("SELECT id, folder_key, folder_name, title, body, language FROM r4_messages WHERE status = 'published' ORDER BY created_at, id").all();
-      const groups = new Map();
-      for (const row of results) {
-        if (!groups.has(row.folder_key)) groups.set(row.folder_key, { id: row.folder_key, name: row.folder_name, messages: [] });
-        groups.get(row.folder_key).messages.push(publicMessage(row));
-      }
-      const folders = [...groups.values()].sort((a,b) => a.name.localeCompare(b.name));
+      const folders = publicFolders(await knownFolders(db), results);
       const messageId = url.searchParams.get("message");
       const folderId = url.searchParams.get("folder");
       if (messageId) {
@@ -59,14 +78,14 @@ export async function onRequest({ request, env }) {
         return row ? json({ version: 1, type: "message", message: publicMessage(row) }) : fail("not_found", 404);
       }
       if (folderId) {
-        const folder = groups.get(folderId);
+        const folder = folders.flatMap(root => [root, ...root.children]).find(item => item.id === folderId);
         return folder ? json({ version: 1, type: "folder", folder }) : fail("not_found", 404);
       }
       return json({ version: 1, folders, siteKey: env.R4_TURNSTILE_SITE_KEY || "" });
     }
     if (request.method === "GET" && action === "pending") {
       if (!await admin(request, env)) return fail("unauthorized", 401);
-      const { results } = await db.prepare("SELECT id, folder_name, title, body, language, created_at FROM r4_messages WHERE status = 'pending' ORDER BY created_at, id").all();
+      const { results } = await db.prepare("SELECT m.id, COALESCE(f.name, m.folder_name) AS folder_name, f.category, p.name AS parent_name, m.title, m.body, m.language, m.created_at FROM r4_messages m LEFT JOIN r4_folders f ON f.id = m.folder_key LEFT JOIN r4_folders p ON p.id = f.parent_id WHERE m.status = 'pending' ORDER BY m.created_at, m.id").all();
       return json({ pending: results });
     }
     if (request.method !== "POST") return fail("not_found", 404);
@@ -83,31 +102,32 @@ export async function onRequest({ request, env }) {
     } catch { return fail("invalid_request", 400); }
 
     if (action === "submit") {
+      const category = clean(data.category);
       const folder = clean(data.folder).replace(/\s+/g, " ");
+      const folderId = clean(data.folderId);
+      const subfolder = clean(data.subfolder).replace(/\s+/g, " ");
+      const subfolderId = clean(data.subfolderId);
       const title = clean(data.title);
       const body = clean(data.text);
       const language = clean(data.language);
-      if (!folder || folder.length > 80 || !title || title.length > 120 || !body || body.length > 4000 || !languages.has(language) || data.consent !== true) return fail("invalid_fields", 400);
+      if (!categories.has(category) || (!folderId && !folder) || folder.length > 80 || subfolder.length > 80 || !validMessage(title, body, language) || data.consent !== true) return fail("invalid_fields", 400);
       const isAdmin = await admin(request, env);
       if (request.headers.has("Authorization") && !isAdmin) return fail("unauthorized", 401);
       if (!isAdmin) {
         if (!env.R4_TURNSTILE_SECRET || !env.R4_TURNSTILE_SITE_KEY) return fail("not_configured", 503);
         if (!await verify(clean(data.token), env, url)) return fail("verification_failed", 403);
       }
-      const known = await knownFolders(db);
-      const requestedId = clean(data.folderId);
-      const existing = requestedId
-        ? known.find(row => row.folder_key === requestedId)
-        : known.find(row => normalize(row.folder_name) === normalize(folder));
-      if (requestedId && !existing) return fail("not_found", 404);
-      let folderKey = existing?.folder_key || await folderHash(folder);
-      // A renamed folder retains its ID; its old name may be used by a new folder.
-      if (!existing && known.some(row => row.folder_key === folderKey)) folderKey = await folderHash(crypto.randomUUID());
+      const root = await resolveFolder(db, category, "", folderId, folder);
+      if (!root) return fail("not_found", 404);
+      const target = subfolderId || subfolder
+        ? await resolveFolder(db, category, root.id, subfolderId, subfolder)
+        : root;
+      if (!target) return fail("not_found", 404);
       const id = crypto.randomUUID();
       const status = isAdmin ? "published" : "pending";
-      const result = await db.prepare("INSERT OR IGNORE INTO r4_messages (id, folder_key, folder_name, title, title_key, body, language, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").bind(id, folderKey, existing?.folder_name || folder, title, normalize(title), body, language, status).run();
+      const result = await db.prepare("INSERT OR IGNORE INTO r4_messages (id, folder_key, folder_name, title, title_key, body, language, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").bind(id, target.id, target.name, title, normalize(title), body, language, status).run();
       if (!result.meta.changes) return fail("duplicate", 409);
-      return json({ id, status }, 201);
+      return json({ id, status, folderId: root.id, targetId: target.id }, 201);
     }
 
     if (action === "edit" || action === "rename_folder") {
@@ -123,10 +143,15 @@ export async function onRequest({ request, env }) {
       const id = clean(data.id), name = clean(data.name).replace(/\s+/g, " ");
       if (!/^[a-f0-9]{64}$/.test(id) || !name || name.length > 80) return fail("invalid_fields", 400);
       const known = await knownFolders(db);
-      if (!known.some(row => row.folder_key === id)) return fail("not_found", 404);
-      if (known.some(row => row.folder_key !== id && normalize(row.folder_name) === normalize(name))) return fail("folder_exists", 409);
-      // Keep the ID unchanged and rename pending as well as published messages.
-      await db.prepare("UPDATE r4_messages SET folder_name = ? WHERE folder_key = ?").bind(name, id).run();
+      const current = known.find(row => row.id === id);
+      if (!current) return fail("not_found", 404);
+      const key = normalize(name);
+      if (known.some(row => row.id !== id && row.category === current.category && row.parent_id === current.parent_id && row.name_key === key)) return fail("folder_exists", 409);
+      // Preserve stable IDs; update folder and redundant legacy message names together.
+      await db.batch([
+        db.prepare("UPDATE r4_folders SET name = ?, name_key = ? WHERE id = ?").bind(name, key, id),
+        db.prepare("UPDATE r4_messages SET folder_name = ? WHERE folder_key = ?").bind(name, id),
+      ]);
       return json({ ok: true });
     }
 

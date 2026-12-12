@@ -4,8 +4,8 @@ import { useI18n } from "../i18n/useI18n";
 import "./R4LibraryPage.css";
 
 type Message = { id: string; title: string; text: string; language: string };
-type Folder = { id: string; name: string; messages: Message[] };
-type Pending = { id: string; folder_name: string; title: string; body: string; language: string };
+type Folder = { id: string; name: string; category: string; parentId: string; messages: Message[]; children: Folder[] };
+type Pending = { id: string; folder_name: string; category: string | null; parent_name: string | null; title: string; body: string; language: string };
 type Catalogue = { version: number; folders: Folder[]; siteKey: string };
 type Turnstile = {
   render: (element: HTMLElement, options: {
@@ -15,6 +15,8 @@ type Turnstile = {
   remove: (id: string) => void;
 };
 const apiPath = "/api/r4-library";
+const categories = [["gaming","Gaming","Spill"],["work","Work and business","Jobb og næringsliv"],["customer-service","Customer service","Kundeservice"],["everyday","Everyday communication","Hverdagskommunikasjon"],["community","Communities and groups","Fellesskap og grupper"],["other","Other","Annet"]];
+const countMessages = (folder: Folder): number => folder.messages.length + folder.children.reduce((sum, child) => sum + countMessages(child), 0);
 const langs = [["ar","العربية"],["zh","中文"],["cs","Čeština"],["da","Dansk"],["de","Deutsch"],["en","English"],["es","Español"],["fi","Suomi"],["fr","Français"],["el","Ελληνικά"],["hi","हिन्दी"],["id","Bahasa Indonesia"],["it","Italiano"],["ja","日本語"],["ko","한국어"],["nl","Nederlands"],["no","Norsk"],["pl","Polski"],["pt","Português"],["ro","Română"],["ru","Русский"],["sv","Svenska"],["th","ไทย"],["tr","Türkçe"],["uk","Українська"],["vi","Tiếng Việt"],["other","Other"]].sort((a, b) => a[0] === "other" ? 1 : b[0] === "other" ? -1 : a[1].localeCompare(b[1]));
 const languageName = (code: string) => langs.find(([id]) => id === code)?.[1] || code;
 const getTurnstile = () => (window as Window & { turnstile?: Turnstile }).turnstile;
@@ -53,8 +55,8 @@ async function api<T>(action: string, body?: object, key?: string): Promise<T> {
   return result as T;
 }
 
-function LibraryModal({ title, closeLabel, busy, onClose, children }: {
-  title: string; closeLabel: string; busy: boolean; onClose: () => void; children: React.ReactNode;
+function LibraryModal({ title, closeLabel, busy, onClose, children, compact = false }: {
+  title: string; closeLabel: string; busy: boolean; onClose: () => void; children: React.ReactNode; compact?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = React.useId();
@@ -66,7 +68,7 @@ function LibraryModal({ title, closeLabel, busy, onClose, children }: {
     document.body.style.overflow = "hidden";
     return () => { dialog.close(); document.body.style.overflow = previous; };
   }, []);
-  return <dialog ref={ref} className="r4-library-modal" aria-labelledby={titleId}
+  return <dialog ref={ref} className={"r4-library-modal" + (compact ? " r4-library-modal-compact" : "")} aria-labelledby={titleId}
     onCancel={event => { event.preventDefault(); if (!busy) onClose(); }}>
     <div className="r4-library-modal-inner">
       <header className="r4-library-modal-header">
@@ -96,7 +98,10 @@ export default function R4LibraryPage() {
   const [query, setQuery] = useState("");
   const [filterLanguage, setFilterLanguage] = useState("");
   const [showForm, setShowForm] = useState(false);
+  const [category, setCategory] = useState("");
   const [folderId, setFolderId] = useState("");
+  const [subfolderChoice, setSubfolderChoice] = useState("");
+  const [newSubfolder, setNewSubfolder] = useState("");
   const [newFolder, setNewFolder] = useState("");
   const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");
@@ -126,6 +131,11 @@ export default function R4LibraryPage() {
   const isAdmin = manage && !!adminKey;
   const folders = catalogue?.folders || [];
   const siteKey = catalogue?.siteKey || "";
+  const categoryName = (id: string) => { const cat = categories.find(item => item[0] === id); return cat ? l(cat[1], cat[2]) : id; };
+  const categoryFolders = folders.filter(folder => folder.category === category);
+  const selectedFolder = categoryFolders.find(folder => folder.id === folderId);
+  function chooseCategory(value: string) { setCategory(value); setFolderId(""); setNewFolder(""); setSubfolderChoice(""); setNewSubfolder(""); }
+  function chooseFolder(value: string) { setFolderId(value); setNewFolder(""); setSubfolderChoice(""); setNewSubfolder(""); }
   const errorText = (code: string) => {
     switch (code) {
       case "duplicate": return l("This message already exists or is awaiting approval.", "Meldingen finnes allerede eller venter på godkjenning.");
@@ -214,13 +224,20 @@ export default function R4LibraryPage() {
     const folder = folderId ? folders.find(f => f.id === folderId)?.name || "" : newFolder.trim();
     setBusy(true); setError(""); setFeedback("");
     try {
-      const result = await api<{status: "pending" | "published"}>("submit",
-        { folder, folderId, title, text: message, language, consent, token }, isAdmin ? adminKey : undefined);
+      const result = await api<{status: "pending" | "published"; folderId: string; targetId: string}>("submit",
+        { category, folder, folderId, subfolder: subfolderChoice === "new" ? newSubfolder : "", subfolderId: subfolderChoice !== "new" ? subfolderChoice : "", title, text: message, language, consent, token }, isAdmin ? adminKey : undefined);
       setTitle(""); setMessage(""); setConsent(false);
+      setShowForm(false);
       setFeedback(result.status);
       if (result.status === "published") {
         await refresh();
-        if (folderId) setOpenFolders(previous => new Set(previous).add(folderId));
+        setOpenFolders(previous => new Set(previous).add("category:" + category).add(result.folderId).add(result.targetId));
+        setFolderId(result.folderId);
+        setNewFolder("");
+        setSubfolderChoice(result.targetId === result.folderId ? "" : result.targetId);
+        setNewSubfolder("");
+      } else {
+        chooseCategory("");
       }
     } catch (err) { setError(code(err)); }
     finally { setBusy(false); setChallenge(value => value + 1); }
@@ -239,12 +256,55 @@ export default function R4LibraryPage() {
   const term = query.trim().toLocaleLowerCase();
   const filtering = !!term || !!filterLanguage;
   useEffect(() => { setClosedFilteredFolders(new Set()); }, [query, filterLanguage]);
-  const filtered = folders.map(folder => ({
-    ...folder,
-    messages: folder.messages.filter(item =>
-      (!filterLanguage || item.language === filterLanguage) &&
-      (!term || (folder.name + " " + item.title + " " + item.text).toLocaleLowerCase().includes(term))),
-  })).filter(folder => folder.messages.length > 0);
+  function filterFolder(folder: Folder, path: string): Folder {
+    const fullPath = path + " " + folder.name;
+    return {
+      ...folder,
+      messages: folder.messages.filter(item =>
+        (!filterLanguage || item.language === filterLanguage) &&
+        (!term || (fullPath + " " + item.title + " " + item.text).toLocaleLowerCase().includes(term))),
+      children: folder.children.map(child => filterFolder(child, fullPath)).filter(child => countMessages(child) > 0),
+    };
+  }
+  const filtered = folders.map(folder => filterFolder(folder, categoryName(folder.category))).filter(folder => countMessages(folder) > 0);
+  const expandedFor = (id: string) => filtering ? !closedFilteredFolders.has(id) : openFolders.has(id);
+  const toggleFolder = (id: string) => filtering ? toggle(setClosedFilteredFolders, id) : toggle(setOpenFolders, id);
+  const countLabel = (count: number) => count + " " + (count === 1 ? l("message", "melding") : l("messages", "meldinger"));
+  function renderFolder(folder: Folder, nested = false): React.ReactNode {
+    const expanded = expandedFor(folder.id);
+    return <section className={"r4-library-tree-folder" + (nested ? " r4-library-subfolder" : "")} key={folder.id}>
+      <div className="r4-library-folder-row">
+        <h3><button type="button" className="r4-library-disclosure" aria-expanded={expanded} onClick={() => toggleFolder(folder.id)}>
+          <FolderIcon/><span className="r4-library-folder-label">{folder.name}<small>{countLabel(countMessages(folder))}</small></span><Chevron/>
+        </button></h3>
+        {isAdmin && <button type="button" className="status-button r4-library-secondary" disabled={adminBusy} onClick={() => startEdit({kind:"folder", id:folder.id, name:folder.name})}>{l("Rename", "Endre navn")}</button>}
+      </div>
+      {expanded && <div className="r4-library-folder-content">
+        {folder.children.map(child => renderFolder(child, true))}
+        {folder.messages.map(item => {
+          const visible = openMessages.has(item.id);
+          return <article className="r4-library-message" key={item.id}>
+            <div className="r4-library-message-row">
+              <h4><button type="button" className="r4-library-disclosure" aria-expanded={visible} onClick={() => toggle(setOpenMessages,item.id)}>
+                <span className="r4-library-folder-label">{item.title}<small>{languageName(item.language)}</small></span><Chevron/>
+              </button></h4>
+              <button type="button" className="status-button r4-library-secondary" onClick={() => void copy(item)}>{copyStatus === item.id ? l("Copied!", "Kopiert!") : l("Copy message", "Kopier melding")}</button>
+            </div>
+            {visible && <div className="r4-library-message-detail">
+              <p className="r4-library-message-text">{item.text}</p>
+              <div className="r4-library-actions">
+                <a href={report(item, folder)}>{l("Report", "Rapporter")}</a>
+                {isAdmin && <>
+                  <button type="button" className="status-button r4-library-secondary" disabled={adminBusy} onClick={() => startEdit({kind:"message", ...item})}>{l("Edit", "Rediger")}</button>
+                  <button type="button" className="status-button r4-library-danger" disabled={adminBusy} onClick={() => void moderate(item.id, "remove")}>{l("Remove", "Fjern")}</button>
+                </>}
+              </div>
+            </div>}
+          </article>;
+        })}
+      </div>}
+    </section>;
+  }
 
   return (
     <main className="page r4-library">
@@ -270,7 +330,7 @@ export default function R4LibraryPage() {
           <h3>{l("Pending contributions", "Innsendte meldinger")} ({pending.length})</h3>
           {!pending.length && <p>{l("Nothing awaiting approval.", "Ingen meldinger venter på godkjenning.")}</p>}
           {pending.map(item => <article key={item.id} className="r4-library-message">
-            <strong>{item.title}</strong><small>{item.folder_name} · {languageName(item.language)}</small>
+            <strong>{item.title}</strong><small>{[item.category ? categoryName(item.category) : "", item.parent_name, item.folder_name].filter(Boolean).join(" / ")} · {languageName(item.language)}</small>
             <p className="r4-library-message-text">{item.body}</p>
             <div className="r4-library-actions">
               <button type="button" className="status-button" disabled={adminBusy} onClick={() => void moderate(item.id, "approve")}>{l("Approve", "Godkjenn")}</button>
@@ -283,15 +343,33 @@ export default function R4LibraryPage() {
 
       {showForm && (!manage || isAdmin) && <LibraryModal title={l("Share a reusable message", "Del en standardmelding")} closeLabel={l("Close", "Lukk")} busy={busy} onClose={() => setShowForm(false)}>
         <form className="r4-library-form" onSubmit={submit}>
-          <label>{l("Category / folder", "Kategori / mappe")}
-            <select value={folderId} onChange={e => setFolderId(e.target.value)}>
-              <option value="">{l("+ Create a new folder", "+ Opprett ny mappe")}</option>
-              {folders.map(folder => <option key={folder.id} value={folder.id}>{folder.name}</option>)}
+          <label>{l("Main category", "Hovedkategori")}
+            <select required value={category} onChange={e => chooseCategory(e.target.value)}>
+              <option value="">{l("Choose a category", "Velg hovedkategori")}</option>
+              {categories.map(([id, english, norwegian]) => <option key={id} value={id}>{l(english, norwegian)}</option>)}
             </select>
           </label>
-          {!folderId && <label>{l("New folder name", "Navn på ny mappe")}
-            <input required maxLength={80} value={newFolder} onChange={e => setNewFolder(e.target.value)} placeholder={l("e.g. Kingshot – Alliance Management", "f.eks. Kingshot – Alliance Management")} />
-          </label>}
+          {category && <>
+            <label>{l("Folder", "Mappe")}
+              <select value={folderId} onChange={e => chooseFolder(e.target.value)}>
+                <option value="">{l("+ Create a new folder", "+ Opprett ny mappe")}</option>
+                {categoryFolders.map(folder => <option key={folder.id} value={folder.id}>{folder.name}</option>)}
+              </select>
+            </label>
+            {!folderId && <label>{l("New folder name", "Navn på ny mappe")}
+              <input required maxLength={80} value={newFolder} onChange={e => setNewFolder(e.target.value)} placeholder={l("e.g. Kingshot", "f.eks. Kingshot")} />
+            </label>}
+            <label>{l("Subfolder (optional)", "Undermappe (valgfritt)")}
+              <select value={subfolderChoice} onChange={e => { setSubfolderChoice(e.target.value); setNewSubfolder(""); }}>
+                <option value="">{l("No subfolder", "Ingen undermappe")}</option>
+                <option value="new">{l("+ Create a new subfolder", "+ Opprett ny undermappe")}</option>
+                {selectedFolder?.children.map(child => <option key={child.id} value={child.id}>{child.name}</option>)}
+              </select>
+            </label>
+            {subfolderChoice === "new" && <label>{l("New subfolder name", "Navn på ny undermappe")}
+              <input required maxLength={80} value={newSubfolder} onChange={e => setNewSubfolder(e.target.value)} placeholder={l("e.g. Alliance management", "f.eks. Allianseledelse")} />
+            </label>}
+          </>}
           <label>{l("Message title", "Meldingstittel")}
             <input required maxLength={120} value={title} onChange={e => setTitle(e.target.value)} />
           </label>
@@ -311,12 +389,16 @@ export default function R4LibraryPage() {
             {!siteKey ? <p role="status">{l("Submissions are currently unavailable.", "Innsending er for øyeblikket utilgjengelig.")}</p> : <div ref={widgetRef} />}
             {verificationError && <button type="button" className="status-button" onClick={() => setChallenge(v => v + 1)}>{l("Retry verification", "Prøv verifisering på nytt")}</button>}
           </>}
-          <button className="status-button" disabled={busy || !catalogue || (!isAdmin && !token)}>
+          <button className="status-button" disabled={busy || !catalogue || !category || (!isAdmin && !token)}>
             {busy ? l("Submitting…", "Sender…") : isAdmin ? l("Publish message", "Publiser melding") : l("Submit message", "Send inn melding")}
           </button>
-          {feedback && <p role="status">{feedback === "published" ? l("Message published.", "Meldingen er publisert.") : l("Thank you! Your message is awaiting approval.", "Takk! Meldingen venter på godkjenning.")}</p>}
           {error && <p role="alert">{errorText(error)}</p>}
         </form>
+      </LibraryModal>}
+
+      {feedback && !showForm && <LibraryModal compact title={feedback === "published" ? l("Message published", "Meldingen er publisert") : l("Thank you for contributing to the R4 message library", "Takk for ditt bidrag til å bygge R4s meldingsbibliotek")} closeLabel={l("Close", "Lukk")} busy={false} onClose={() => setFeedback("")}>
+        <p role="status">{feedback === "published" ? l("Your message is now available in the library.", "Meldingen er nå tilgjengelig i biblioteket.") : l("The message will be published as soon as a moderator has approved it.", "Meldingen blir publisert så snart en moderator har godkjent den")}</p>
+        <button type="button" className="status-button" onClick={() => setFeedback("")}>{l("Close", "Lukk")}</button>
       </LibraryModal>}
 
       {editing && isAdmin && <LibraryModal title={editing.kind === "folder" ? l("Rename folder", "Endre mappenavn") : l("Edit message", "Rediger melding")} closeLabel={l("Close", "Lukk")} busy={editBusy} onClose={() => setEditing(null)}>
@@ -360,38 +442,17 @@ export default function R4LibraryPage() {
           !filtered.length ? <p>{folders.length ? l("No matching messages.", "Ingen meldinger samsvarer med søket.") : l("The library is new. Be the first to contribute!", "Biblioteket er nytt. Bli den første til å bidra!")}</p> : null}
         {copyStatus === "error" && <p role="alert">{l("Could not copy automatically. Select and copy the text manually.", "Kunne ikke kopiere automatisk. Marker og kopier teksten manuelt.")}</p>}
         <div className="r4-library-folders">
-          {filtered.map(folder => {
-            const expanded = filtering ? !closedFilteredFolders.has(folder.id) : openFolders.has(folder.id);
-            return <section className="intro-card r4-library-folder" key={folder.id}>
-              <div className="r4-library-folder-row">
-                <h3><button type="button" className="r4-library-disclosure" aria-expanded={expanded}
-                  onClick={() => filtering ? toggle(setClosedFilteredFolders, folder.id) : toggle(setOpenFolders, folder.id)}>
-                  <FolderIcon/><span className="r4-library-folder-label">{folder.name}<small>{folder.messages.length} {folder.messages.length === 1 ? l("message", "melding") : l("messages", "meldinger")}</small></span><Chevron/>
-                </button></h3>
-                {isAdmin && <button type="button" className="status-button r4-library-secondary" disabled={adminBusy} onClick={() => startEdit({kind:"folder", id:folder.id, name:folder.name})}>{l("Rename", "Endre navn")}</button>}
-              </div>
-              {expanded && <div className="r4-library-folder-content">
-                {folder.messages.map(item => {
-                  const visible = openMessages.has(item.id);
-                  return <article className="r4-library-message" key={item.id}>
-                    <div className="r4-library-message-row">
-                      <h4><button type="button" className="r4-library-disclosure" aria-expanded={visible} onClick={() => toggle(setOpenMessages,item.id)}>
-                        <span className="r4-library-folder-label">{item.title}<small>{languageName(item.language)}</small></span><Chevron/>
-                      </button></h4>
-                      <button type="button" className="status-button r4-library-secondary" onClick={() => void copy(item)}>{copyStatus === item.id ? l("Copied!", "Kopiert!") : l("Copy message", "Kopier melding")}</button>
-                    </div>
-                    {visible && <div className="r4-library-message-detail">
-                      <p className="r4-library-message-text">{item.text}</p>
-                      <div className="r4-library-actions">
-                        <a href={report(item, folder)}>{l("Report", "Rapporter")}</a>
-                        {isAdmin && <>
-                          <button type="button" className="status-button r4-library-secondary" disabled={adminBusy} onClick={() => startEdit({kind:"message", ...item})}>{l("Edit", "Rediger")}</button>
-                          <button type="button" className="status-button r4-library-danger" disabled={adminBusy} onClick={() => void moderate(item.id, "remove")}>{l("Remove", "Fjern")}</button>
-                        </>}
-                      </div>
-                    </div>}
-                  </article>;
-                })}
+          {catalogue && categories.map(([id, english, norwegian]) => {
+            const roots = filtered.filter(folder => folder.category === id);
+            if (filtering && !roots.length) return null;
+            const key = "category:" + id;
+            const expanded = expandedFor(key);
+            return <section className="intro-card r4-library-folder r4-library-category" key={id}>
+              <h3><button type="button" className="r4-library-disclosure" aria-expanded={expanded} onClick={() => toggleFolder(key)}>
+                <FolderIcon/><span className="r4-library-folder-label">{l(english, norwegian)}<small>{countLabel(roots.reduce((sum, folder) => sum + countMessages(folder), 0))}</small></span><Chevron/>
+              </button></h3>
+              {expanded && <div className="r4-library-category-content">
+                {roots.length ? roots.map(folder => renderFolder(folder)) : <p className="r4-library-empty">{l("No messages yet.", "Ingen meldinger ennå.")}</p>}
               </div>}
             </section>;
           })}

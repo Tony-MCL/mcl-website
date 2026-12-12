@@ -13,7 +13,7 @@ This feature uses Cloudflare Pages Functions and a dedicated D1 database. It doe
 
 ## Use
 
-Public: /r4/library. The only new entry link on the website is on /r4. No account is needed for public contributions. The contributor chooses an existing folder or proposes a new folder and supplies the first message. A new folder appears publicly only when it contains an approved message. Category and folder mean the same thing in this first release, with no nesting. The interface follows the site language, while message language is independent.
+Public: /r4/library. The only new entry link on the website is on /r4. No account is needed for public contributions. The contributor chooses an existing folder or proposes a new folder and supplies the first message. A new folder appears publicly only when it contains an approved message. The six fixed categories contain user-created folders and one optional subfolder level. Messages may be placed directly in a folder or in a subfolder. The interface follows the site language, while message language is independent.
 
 Management: /r4/library?manage=1. Enter the administrator key (kept in memory only; lost on refresh). An authenticated administrator can directly publish contributions, approve or reject pending contributions, and remove published messages. Rejection/removal deletes the record. Public access remains read-only apart from moderated submissions. Do not publish personal data or copyrighted material without permission; users grant permission to publicly display and reuse their submitted text. Reports use the MCL support email.
 
@@ -22,7 +22,7 @@ Management: /r4/library?manage=1. Enter the administrator key (kept in memory on
 GET /api/r4-library returns published folders and messages (and the public Turnstile site key).
 GET /api/r4-library?folder=ID returns {version:1,type:"folder",folder:{id,name,messages:[{id,title,text,language}]}}.
 GET /api/r4-library?message=ID returns {version:1,type:"message",message:{id,title,text,language}}.
-Folder IDs are hashes of normalized names; message IDs are UUIDs. Public exports contain approved text only. App entitlement and local import are deliberately deferred; no mobile import buttons are shown yet.
+Existing folder IDs are retained, new ones are random SHA-256 IDs; message IDs are UUIDs. The catalogue returns root folders with category, parentId and children fields; individual folder exports include direct messages and approved child folders. Public exports contain approved text only. App entitlement and local import are deliberately deferred; no mobile import buttons are shown yet.
 
 ## Smoke test before production
 
@@ -40,3 +40,7 @@ The library initially loads the full published catalogue; pagination and crawlab
 ## UI and administration update
 
 Folders and messages are collapsible; search/filter opens matching folders by default. Contributions and admin edits use native dialogs. Administrators can edit published message titles, text and language, and rename folders (including pending messages in the same folder). Folder IDs remain stable across renames. Existing names cannot be reused for renaming another folder. No database migration is required. Expanded language codes are accepted by the API and displayed in both site languages. Test old and new folder names, duplicate edits, and unauthorized edit/rename requests before merging.
+
+## Hierarchy migration (existing database)
+
+Before testing this revision, run docs/r4-library-migration-02.sql in D1 (CREATE TABLE first, then INSERT). This is additive and preserves all existing messages and IDs, including pending contributions. Existing Kingshot and Whiteout Survival folders are assigned to Gaming; other legacy folders to Other. Do not submit using older preview deployments after migration. The schema for new databases already includes this migration. The public API only exposes folders containing published messages or published descendants; fixed categories are rendered by the UI. Folder renames are scoped to siblings and preserve IDs. Test category, folder and subfolder selection, duplicate names in different parents, moderation, and confirmation dialogs.
