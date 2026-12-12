@@ -511,6 +511,10 @@ export default function R4LibraryPage() {
           <h2>{viewTitle}</h2>
           {isAdmin && activeFolder && !activeMessage && !invalidPath && <button type="button" className="status-button r4-library-secondary" disabled={adminBusy} onClick={() => startEdit({kind:"folder",id:activeFolder.id,name:activeFolder.name})}>{l("Rename folder", "Endre mappenavn")}</button>}
         </div>
+        {routeCategory === "gaming" && !invalidPath && <p className="r4-library-format-note">
+          <strong>{l("Note on formatting:", "Om formatering:")}</strong>{" "}
+          {l("Messages copied from mobile games may look unusual in a web browser. We recommend keeping the original text unchanged, as editing spaces or line breaks may affect how the message appears in the game.", "Meldinger kopiert fra mobilspill kan se annerledes ut i en nettleser. Vi anbefaler å beholde originalteksten uendret, da endringer i mellomrom eller linjeskift kan påvirke hvordan meldingen vises i spillet.")}
+        </p>}
         {routeCategory && <div className="r4-library-filters">
           <label>{l("Search messages, folders and signatures", "Søk i meldinger, mapper og signaturer")}
             <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder={activeFolder ? activeFolder.name : activeCategory ? categoryName(routeCategory) : l("Entire library", "Hele biblioteket")} />
