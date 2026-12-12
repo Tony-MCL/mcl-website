@@ -3,9 +3,9 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useI18n } from "../i18n/useI18n";
 import "./R4LibraryPage.css";
 
-type Message = { id: string; title: string; text: string; language: string; publishedAt: string };
+type Message = { id: string; title: string; text: string; language: string; publishedAt: string; signature: string };
 type Folder = { id: string; name: string; category: string; parentId: string; messages: Message[]; children: Folder[] };
-type Pending = { id: string; folder_name: string; category: string | null; parent_name: string | null; title: string; body: string; language: string };
+type Pending = { id: string; folder_name: string; category: string | null; parent_name: string | null; title: string; body: string; language: string; signature: string };
 type Catalogue = { version: number; folders: Folder[]; siteKey: string };
 type Turnstile = {
   render: (element: HTMLElement, options: {
@@ -119,7 +119,7 @@ function Tile({ to, title, count, kind }: { to: string; title: string; count: st
     <span className="r4-library-tile-count">{count}</span>
   </Link>;
 }
-type EditTarget = { kind: "message"; id: string; title: string; text: string; language: string } | { kind: "folder"; id: string; name: string };
+type EditTarget = { kind: "message"; id: string; title: string; text: string; language: string; signature: string } | { kind: "folder"; id: string; name: string };
 
 export default function R4LibraryPage() {
   const { lang } = useI18n();
@@ -147,6 +147,7 @@ export default function R4LibraryPage() {
   const [newSubfolder, setNewSubfolder] = useState("");
   const [newFolder, setNewFolder] = useState("");
   const [title, setTitle] = useState("");
+  const [signature, setSignature] = useState("");
   const [message, setMessage] = useState("");
   const [language, setLanguage] = useState("en");
   const [consent, setConsent] = useState(false);
@@ -191,6 +192,7 @@ export default function R4LibraryPage() {
   useEffect(() => { setQuery(""); setFilterLanguage(""); setCopyStatus(""); }, [pathname]);
   const errorText = (code: string) => {
     switch (code) {
+      case "invalid_signature": return l("Use a single-line signature of up to 60 characters.", "Bruk en signatur på én linje, med maks 60 tegn.");
       case "duplicate": return l("This message already exists or is awaiting approval.", "Meldingen finnes allerede eller venter på godkjenning.");
       case "folder_exists": return l("A folder with that name already exists.", "En mappe med dette navnet finnes allerede.");
       case "not_found": return l("The item no longer exists. Refresh and try again.", "Elementet finnes ikke lenger. Oppdater og prøv igjen.");
@@ -264,7 +266,7 @@ export default function R4LibraryPage() {
     if (!editing || !isAdmin || editBusy) return;
     setEditBusy(true); setEditError("");
     try {
-      if (editing.kind === "message") await api("edit", { id: editing.id, title: editing.title, text: editing.text, language: editing.language }, adminKey);
+      if (editing.kind === "message") await api("edit", { id: editing.id, title: editing.title, text: editing.text, language: editing.language, signature: editing.signature }, adminKey);
       else await api("rename_folder", { id: editing.id, name: editing.name }, adminKey);
       await refresh(); await reloadPending(adminKey);
       setEditing(null);
@@ -279,7 +281,7 @@ export default function R4LibraryPage() {
     setBusy(true); setError(""); setFeedback("");
     try {
       const result = await api<{status: "pending" | "published"; folderId: string; targetId: string}>("submit",
-        { category, folder, folderId, subfolder: subfolderChoice === "new" ? newSubfolder : "", subfolderId: subfolderChoice !== "new" ? subfolderChoice : "", title, text: message, language, consent, token }, isAdmin ? adminKey : undefined);
+        { category, folder, folderId, subfolder: subfolderChoice === "new" ? newSubfolder : "", subfolderId: subfolderChoice !== "new" ? subfolderChoice : "", title, text: message, language, signature, consent, token }, isAdmin ? adminKey : undefined);
       setTitle(""); setMessage(""); setConsent(false);
       setShowForm(false);
       setFeedback(result.status);
@@ -307,7 +309,8 @@ export default function R4LibraryPage() {
     const body = encodeURIComponent("Folder: " + folder.name + "\nMessage: " + item.title + "\nID: " + item.id + "\nReason: ");
     return "mailto:post@morningcoffeelabs.no?subject=" + subject + "&body=" + body;
   }
-  const term = query.trim().toLocaleLowerCase();
+  const term = query.trim().normalize("NFKC").toLowerCase();
+  const exactSignature = term.startsWith("<") && term.endsWith(">") ? term.slice(1, -1).trim() : "";
   const filtering = !!routeCategory && (!!term || !!filterLanguage);
   const countLabel = (count: number) => count + " " + (count === 1 ? l("message", "melding") : l("messages", "meldinger"));
   const scopeRoots = activeFolder ? [activeFolder] : folders.filter(folder => !routeCategory || folder.category === routeCategory);
@@ -316,7 +319,7 @@ export default function R4LibraryPage() {
   if (filtering) {
     const collect = (folder: Folder, rootId: string, childId: string, label: string) => {
       for (const item of folder.messages) {
-        if ((!filterLanguage || item.language === filterLanguage) && (!term || (label + " " + item.title + " " + item.text).toLocaleLowerCase().includes(term))) {
+        if ((!filterLanguage || item.language === filterLanguage) && (!term || (exactSignature ? (item.signature || "").normalize("NFKC").toLowerCase() === exactSignature : (label + " " + item.title + " " + item.text + " " + (item.signature || "")).normalize("NFKC").toLowerCase().includes(term)))) {
           hits.push({item, folder, rootId, childId, label});
         }
       }
@@ -336,11 +339,12 @@ export default function R4LibraryPage() {
       collator.compare(a.folder.name, b.folder.name) || a.folder.id.localeCompare(b.folder.id))
     .map(entry => entry.folder);
   hits.sort((a,b) => compareMessages(a.item, b.item));
+  const signatureLabel = (value: string) => value ? l("Contributed by", "Bidratt av") + " " + value : "";
   function renderMessageRow(item: Message, to: string, context?: string) {
     return <article className="r4-library-list-row" key={item.id}>
       <Link className="r4-library-message-link" to={to}>
         <span className="r4-library-file-icon"><LibraryIcon kind="message"/></span>
-        <span className="r4-library-list-label"><strong>{item.title}</strong><small>{context ? context + " · " : ""}{languageName(item.language)}</small></span>
+        <span className="r4-library-list-label"><strong>{item.title}</strong><small>{context ? context + " · " : ""}{languageName(item.language)}{item.signature ? " · " + signatureLabel(item.signature) : ""}</small></span>
       </Link>
       <button type="button" className="status-button r4-library-secondary" onClick={() => void copy(item)}>{copyStatus === item.id ? l("Copied!", "Kopiert!") : l("Copy", "Kopier")}</button>
     </article>;
@@ -377,7 +381,7 @@ export default function R4LibraryPage() {
           <h3>{l("Pending contributions", "Innsendte meldinger")} ({pending.length})</h3>
           {!pending.length && <p>{l("Nothing awaiting approval.", "Ingen meldinger venter på godkjenning.")}</p>}
           {pending.map(item => <article key={item.id} className="r4-library-message">
-            <strong>{item.title}</strong><small>{[item.category ? categoryName(item.category) : "", item.parent_name, item.folder_name].filter(Boolean).join(" / ")} · {languageName(item.language)}</small>
+            <strong>{item.title}</strong><small>{[item.category ? categoryName(item.category) : "", item.parent_name, item.folder_name].filter(Boolean).join(" / ")} · {languageName(item.language)}{item.signature ? " · " + signatureLabel(item.signature) : ""}</small>
             {item.category === "ascii-art" ? <pre className="r4-library-ascii" dir="ltr">{item.body}</pre> : <p className="r4-library-message-text">{item.body}</p>}
             <div className="r4-library-actions">
               <button type="button" className="status-button" disabled={adminBusy} onClick={() => void moderate(item.id, "approve")}>{l("Approve", "Godkjenn")}</button>
@@ -420,6 +424,10 @@ export default function R4LibraryPage() {
           <label>{l("Message title", "Meldingstittel")}
             <input required maxLength={120} value={title} onChange={e => setTitle(e.target.value)} />
           </label>
+          <label>{l("Signature (optional)", "Signatur (valgfritt)")}
+            <input maxLength={60} value={signature} onChange={e => setSignature(e.target.value)} placeholder="Hobbit" />
+            <small>{l("Your signature is public and searchable. Use a nickname, not private contact information. Signatures are not unique or verified.", "Signaturen vises offentlig og er søkbar. Bruk et kallenavn, ikke privat kontaktinformasjon. Signaturer er ikke unike eller verifiserte.")}</small>
+          </label>
           <label>{l("Message language", "Meldingsspråk")}
             <select value={language} onChange={e => setLanguage(e.target.value)}>
               {langs.map(([id, name]) => <option key={id} value={id}>{id === "other" ? l("Other", "Annet") : name}</option>)}
@@ -456,6 +464,9 @@ export default function R4LibraryPage() {
             <label>{l("Message title", "Meldingstittel")}
               <input required maxLength={120} value={editing.title} onChange={e => setEditing({...editing, title: e.target.value})} />
             </label>
+            <label>{l("Signature (optional)", "Signatur (valgfritt)")}
+              <input maxLength={60} value={editing.signature || ""} onChange={e => setEditing({...editing, signature: e.target.value})} />
+            </label>
             <label>{l("Message language", "Meldingsspråk")}
               <select value={editing.language} onChange={e => setEditing({...editing, language: e.target.value})}>{langs.map(([id, name]) => <option key={id} value={id}>{id === "other" ? l("Other", "Annet") : name}</option>)}</select>
             </label>
@@ -483,7 +494,7 @@ export default function R4LibraryPage() {
           {isAdmin && activeFolder && !activeMessage && !invalidPath && <button type="button" className="status-button r4-library-secondary" disabled={adminBusy} onClick={() => startEdit({kind:"folder",id:activeFolder.id,name:activeFolder.name})}>{l("Rename folder", "Endre mappenavn")}</button>}
         </div>
         {routeCategory && <div className="r4-library-filters">
-          <label>{l("Search messages and folders", "Søk i meldinger og mapper")}
+          <label>{l("Search messages, folders and signatures", "Søk i meldinger, mapper og signaturer")}
             <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder={activeFolder ? activeFolder.name : activeCategory ? categoryName(routeCategory) : l("Entire library", "Hele biblioteket")} />
           </label>
           <label>{l("Language", "Språk")}
@@ -508,7 +519,7 @@ export default function R4LibraryPage() {
             {hits.length ? <div className="r4-library-message-list">{hits.map(hit => renderMessageRow(hit.item, linkTo(hit.folder.category, hit.rootId, hit.childId, hit.item.id), hit.label))}</div> : <p>{l("No matching messages.", "Ingen meldinger samsvarer med søket.")}</p>}
           </div> :
           activeMessage && activeFolder ? <article className="r4-library-message-card">
-            <p className="r4-library-message-language">{languageName(activeMessage.language)}</p>
+            <p className="r4-library-message-language">{languageName(activeMessage.language)}{activeMessage.signature ? " · " + signatureLabel(activeMessage.signature) : ""}</p>
             {routeCategory === "ascii-art" ? <pre className="r4-library-ascii" dir="ltr">{activeMessage.text}</pre> : <p className="r4-library-message-text" dir="auto">{activeMessage.text}</p>}
             <div className="r4-library-actions">
               <button type="button" className="status-button" onClick={() => void copy(activeMessage)}>{copyStatus === activeMessage.id ? l("Copied!", "Kopiert!") : l("Copy message", "Kopier melding")}</button>
