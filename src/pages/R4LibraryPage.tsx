@@ -287,12 +287,12 @@ export default function R4LibraryPage() {
   function startEdit(target: EditTarget) { setEditError(""); setEditing(target); }
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    if (busy || (manage && !adminUser) || (!isAdmin && !token)) return;
-    const folder = folderId ? folders.find(f => f.id === folderId)?.name || "" : newFolder.trim();
+    if (busy || (manage && !adminUser) || (!isAdmin && !token) || !category || !folderId || (folderId === "new" && !newFolder.trim()) || (folderId !== "new" && !selectedFolder)) return;
+    const folder = folderId === "new" ? newFolder.trim() : selectedFolder?.name || "";
     setBusy(true); setError(""); setFeedback("");
     try {
       const result = await api<{status: "pending" | "published"; folderId: string; targetId: string}>("submit",
-        { category, folder, folderId, subfolder: subfolderChoice === "new" ? newSubfolder : "", subfolderId: subfolderChoice !== "new" ? subfolderChoice : "", title, text: message, language, signature, consent, token }, isAdmin ? adminUser ?? undefined : undefined);
+        { category, folder, folderId: folderId === "new" ? "" : folderId, subfolder: subfolderChoice === "new" ? newSubfolder : "", subfolderId: subfolderChoice !== "new" ? subfolderChoice : "", title, text: message, language, signature, consent, token }, isAdmin ? adminUser ?? undefined : undefined);
       setTitle(""); setMessage(""); setConsent(false);
       setShowForm(false);
       setFeedback(result.status);
@@ -417,14 +417,16 @@ export default function R4LibraryPage() {
           </label>
           {category && <>
             <label>{l("Folder", "Mappe")}
-              <select value={folderId} onChange={e => chooseFolder(e.target.value)}>
-                <option value="">{l("+ Create a new folder", "+ Opprett ny mappe")}</option>
+              <select required value={folderId} onChange={e => chooseFolder(e.target.value)}>
+                <option value="" disabled>{l("Select a folder", "Velg mappe")}</option>
                 {categoryFolders.map(folder => <option key={folder.id} value={folder.id}>{folder.name}</option>)}
+                <option value="new">{l("+ Create a new folder", "+ Opprett ny mappe")}</option>
               </select>
             </label>
-            {!folderId && <label>{l("New folder name", "Navn på ny mappe")}
+            {folderId === "new" && <label>{l("New folder name", "Navn på ny mappe")}
               <input required maxLength={80} value={newFolder} onChange={e => setNewFolder(e.target.value)} placeholder={l("e.g. Kingshot", "f.eks. Kingshot")} />
             </label>}
+            {folderId && <>
             <label>{l("Subfolder (optional)", "Undermappe (valgfritt)")}
               <select value={subfolderChoice} onChange={e => { setSubfolderChoice(e.target.value); setNewSubfolder(""); }}>
                 <option value="">{l("No subfolder", "Ingen undermappe")}</option>
@@ -435,6 +437,7 @@ export default function R4LibraryPage() {
             {subfolderChoice === "new" && <label>{l("New subfolder name", "Navn på ny undermappe")}
               <input required maxLength={80} value={newSubfolder} onChange={e => setNewSubfolder(e.target.value)} placeholder={l("e.g. Alliance management", "f.eks. Allianseledelse")} />
             </label>}
+            </>}
           </>}
           <label>{l("Message title", "Meldingstittel")}
             <input required maxLength={120} value={title} onChange={e => setTitle(e.target.value)} />
@@ -459,7 +462,7 @@ export default function R4LibraryPage() {
             {!siteKey ? <p role="status">{l("Submissions are currently unavailable.", "Innsending er for øyeblikket utilgjengelig.")}</p> : <div ref={widgetRef} />}
             {verificationError && <button type="button" className="status-button" onClick={() => setChallenge(v => v + 1)}>{l("Retry verification", "Prøv verifisering på nytt")}</button>}
           </>}
-          <button className="status-button" disabled={busy || !catalogue || !category || (!isAdmin && !token)}>
+          <button className="status-button" disabled={busy || !catalogue || !category || !folderId || (folderId === "new" && !newFolder.trim()) || (folderId !== "new" && !selectedFolder) || (!isAdmin && !token)}>
             {busy ? l("Submitting…", "Sender…") : isAdmin ? l("Publish message", "Publiser melding") : l("Submit message", "Send inn melding")}
           </button>
           {error && <p role="alert">{errorText(error)}</p>}
@@ -508,6 +511,10 @@ export default function R4LibraryPage() {
           <h2>{viewTitle}</h2>
           {isAdmin && activeFolder && !activeMessage && !invalidPath && <button type="button" className="status-button r4-library-secondary" disabled={adminBusy} onClick={() => startEdit({kind:"folder",id:activeFolder.id,name:activeFolder.name})}>{l("Rename folder", "Endre mappenavn")}</button>}
         </div>
+        {routeCategory === "gaming" && !invalidPath && <p className="r4-library-format-note">
+          <strong>{l("Note on formatting:", "Om formatering:")}</strong>{" "}
+          {l("Messages copied from mobile games may look unusual in a web browser. We recommend keeping the original text unchanged, as editing spaces or line breaks may affect how the message appears in the game.", "Meldinger kopiert fra mobilspill kan se annerledes ut i en nettleser. Vi anbefaler å beholde originalteksten uendret, da endringer i mellomrom eller linjeskift kan påvirke hvordan meldingen vises i spillet.")}
+        </p>}
         {routeCategory && <div className="r4-library-filters">
           <label>{l("Search messages, folders and signatures", "Søk i meldinger, mapper og signaturer")}
             <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder={activeFolder ? activeFolder.name : activeCategory ? categoryName(routeCategory) : l("Entire library", "Hele biblioteket")} />
