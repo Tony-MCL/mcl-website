@@ -25,6 +25,7 @@ import HusketPage from "./pages/HusketPage";
 import FindBackPage from "./pages/FindBackPage";
 import FuryOPage from "./pages/FuryOPage";
 import R4Page from "./pages/R4Page";
+import R4LibraryPage from "./pages/R4LibraryPage";
 import MosaicMePage from "./pages/MosaicMePage";
 import BopGamePage from "./pages/BopGamePage";
 import MineOppdragPage from "./pages/MineOppdragPage";
@@ -111,6 +112,7 @@ const AppShell: React.FC = () => {
           <Route path="/findback" element={<FindBackPage />} />
           <Route path="/fury-o" element={<FuryOPage />} />
           <Route path="/r4" element={<R4Page />} />
+          <Route path="/r4/library" element={<R4LibraryPage />} />
           <Route path="/mosaic-me" element={<MosaicMePage />} />
           <Route path="/bop" element={<BopGamePage />} />
           <Route path="/mine-oppdrag" element={<MineOppdragPage />} />

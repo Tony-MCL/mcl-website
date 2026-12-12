@@ -1,4 +1,5 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import { LINKS } from "../config/links";
 import { useI18n } from "../i18n/useI18n";
 
@@ -52,6 +53,16 @@ const R4Page: React.FC = () => {
           <p>{lang === "en"
             ? "On Android, R4 offers a floating overlay for quick access. On iPhone, saved messages are available through a custom keyboard."
             : "På Android gir R4 rask tilgang via en flytende boble. På iPhone finner du de lagrede meldingene via et eget tastatur."}</p>
+        </section>
+
+        <section className="mosaic-story" aria-labelledby="r4-library-title">
+          <h2 id="r4-library-title">R4 Community Message Library</h2>
+          <p>{lang === "en"
+            ? "Discover free, reusable message templates for gaming, work and everyday communication. Copy a message or contribute your own."
+            : "Finn gratis standardmeldinger til spill, jobb og hverdagen. Kopier en melding eller bidra med dine egne."}</p>
+          <Link to="/r4/library" className="status-button" style={{ display: "inline-block" }}>
+            {lang === "en" ? "Explore the message library" : "Åpne meldingsbiblioteket"}
+          </Link>
         </section>
 
         <section className="mosaic-story" aria-labelledby="r4-demo-title">

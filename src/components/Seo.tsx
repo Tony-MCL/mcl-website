@@ -41,6 +41,10 @@ const SEO_BY_PATH: Record<string, SeoConfig> = {
     title: "Mosaic ME – Free Plural System Tracker for iOS & Android",
     description: "Private plural system tracker for alters, fronting, co-fronting and journals. Free core features, no account required. iOS and Android.",
   },
+  "/r4/library": {
+    title: "R4 Community Message Library – Free Reusable Message Templates",
+    description: "Browse, copy and contribute free reusable message templates for games, work and everyday communication.",
+  },
   "/r4": {
     title: "R4 – Save and Reuse Messages on Android & iPhone",
     description: "Save frequently used messages and reuse them quickly with R4. Android floating overlay and iPhone custom keyboard. Available on Google Play and the App Store.",
@@ -191,7 +195,7 @@ export default function Seo() {
 
     document.title = config.title;
     setMeta("description", config.description);
-    setMeta("robots", config.noindex ? "noindex, nofollow" : "index, follow");
+    setMeta("robots", config.noindex || (normalizedPath === "/r4/library" && new URLSearchParams(location.search).get("manage") === "1") ? "noindex, nofollow" : "index, follow");
     setCanonical(canonicalUrl);
 
     setProperty("og:type", "website");
@@ -205,7 +209,7 @@ export default function Seo() {
     setMeta("twitter:title", config.title);
     setMeta("twitter:description", config.description);
     setMeta("twitter:image", DEFAULT_IMAGE);
-  }, [location.pathname]);
+  }, [location.pathname, location.search]);
 
   return null;
 }
