@@ -3,6 +3,7 @@ export const LINKS = {
   mosaicPeerPush: "https://peerpush.com/p/mosaic-me",
   mosaicGooglePlay: "https://play.google.com/store/apps/details?id=com.morningcoffeelabs.mosaicme",
   mcl: "https://morningcoffeelabs.no",
+  mct: "https://mct.morningcoffeelabs.no/",
   ms: "https://managesystem.no",
   progress: "https://progress.managesystem.no",
   kvittekGooglePlay: "https://play.google.com/store/apps/details?id=com.morningcoffeelabs.kvittek",

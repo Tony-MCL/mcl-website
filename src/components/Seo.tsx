@@ -53,6 +53,10 @@ const SEO_BY_PATH: Record<string, SeoConfig> = {
     title: "FindBack – Save Your Location and Find Your Way Back",
     description: "Save your location with one tap and find your way back later. A simple location-saving app for travel, parking and exploring. Android and iPhone.",
   },
+  "/mct": {
+    title: "Morning Coffee Time – Gratis og enkel timeføring",
+    description: "Registrer timer, organiser egne aktiviteter og se hvor tiden går med Morning Coffee Time. Gratis webapp for personlig timeføring.",
+  },
   "/progress": {
     title: "Manage Progress – Enkel fremdriftsplanlegging",
     description:

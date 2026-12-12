@@ -143,6 +143,7 @@ const HomePage: React.FC = () => {
           <ProductCard name="husk'et" description={t("homeNew.apps.husket")} image="husketlogo.svg" accent="#ea386f" href="/husket" cta={t("homeNew.actions.readMore")} />
           <ProductCard name="Fury O" description={t("homeNew.apps.fury")} image="fury-logo.png" imageClassName="product-logo-contain" accent="#ff6b2d" href="/fury-o" cta={t("homeNew.actions.readMore")} />
           <ProductCard name="R4" description={t("homeNew.apps.r4")} image="r4-logo.png" imageClassName="product-logo-cover" accent="#a7e93d" href="/r4" cta={t("homeNew.actions.readMore")} />
+          <ProductCard name="Morning Coffee Time" description={t("homeNew.apps.mct")} image="morning_coffee_time_appicon_512.png" imageClassName="product-logo-app-icon" accent="#ba8457" href="/mct" cta={t("homeNew.actions.readMore")} />
         </div>
       </section>
 

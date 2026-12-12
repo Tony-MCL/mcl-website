@@ -9,6 +9,7 @@ export const TRACKED_PAGES = [
   { id: "receipts", path: "/receipts", label: "Kvittek", stores: true },
   { id: "husket", path: "/husket", label: "Husk’et", stores: true },
   { id: "fury-o", path: "/fury-o", label: "Fury O", stores: true },
+  { id: "mct", path: "/mct", label: "Morning Coffee Time", stores: false },
   { id: "progress", path: "/progress", label: "Progress", stores: false },
   { id: "bop", path: "/bop", label: "WildShot BOP", stores: false },
   { id: "mine-oppdrag", path: "/mine-oppdrag", label: "DokSmia", stores: false },

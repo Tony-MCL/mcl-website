@@ -27,6 +27,7 @@ import FuryOPage from "./pages/FuryOPage";
 import R4Page from "./pages/R4Page";
 import R4LibraryPage from "./pages/R4LibraryPage";
 import MosaicMePage from "./pages/MosaicMePage";
+import MorningCoffeeTimePage from "./pages/MorningCoffeeTimePage";
 import BopGamePage from "./pages/BopGamePage";
 import MineOppdragPage from "./pages/MineOppdragPage";
 import ElKraftTorgetPage from "./pages/ElKraftTorgetPage";
@@ -83,6 +84,7 @@ const AppShell: React.FC = () => {
     location.pathname === "/fury-o" ||
     location.pathname === "/r4" ||
     location.pathname === "/mosaic-me" ||
+    location.pathname === "/mct" ||
     location.pathname === "/bop" ||
     location.pathname === "/mine-oppdrag" ||
     location.pathname === "/elkrafttorget" ||
@@ -114,6 +116,7 @@ const AppShell: React.FC = () => {
           <Route path="/r4" element={<R4Page />} />
           <Route path="/r4/library/*" element={<R4LibraryPage />} />
           <Route path="/mosaic-me" element={<MosaicMePage />} />
+          <Route path="/mct" element={<MorningCoffeeTimePage />} />
           <Route path="/bop" element={<BopGamePage />} />
           <Route path="/mine-oppdrag" element={<MineOppdragPage />} />
           <Route path="/elkrafttorget" element={<ElKraftTorgetPage />} />
