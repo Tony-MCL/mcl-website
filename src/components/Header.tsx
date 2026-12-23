@@ -106,6 +106,7 @@ const Header: React.FC = () => {
           <a href="/#solutions">{t("header.nav.solutions")}</a>
           <a href="/#ideas">{t("header.nav.ideas")}</a>
           <a href="/#challenges">{t("header.nav.challenges")}</a>
+          <a href={`/breakroom?lang=${lang}&theme=${theme}`}>{lang === "no" ? "Pauserommet" : "Break Room"}</a>
 
           <Link className={isActive("/om") ? "active" : ""} to="/om">
             {t("header.nav.about")}
@@ -162,6 +163,7 @@ const Header: React.FC = () => {
         <a href="/#solutions" onClick={closeMenu}>{t("header.nav.solutions")}</a>
         <a href="/#ideas" onClick={closeMenu}>{t("header.nav.ideas")}</a>
         <a href="/#challenges" onClick={closeMenu}>{t("header.nav.challenges")}</a>
+        <a href={`/breakroom?lang=${lang}&theme=${theme}`} onClick={closeMenu}>{lang === "no" ? "Pauserommet" : "Break Room"}</a>
 
         <Link to="/om" onClick={closeMenu}>
           {t("header.nav.about")}
