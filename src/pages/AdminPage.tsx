@@ -339,6 +339,12 @@ const AdminPage: React.FC<{ archive?: boolean }> = ({ archive = false }) => {
         <Link className="primary-button admin-action admin-action-primary" to="/r4/library?manage=1">Åpne moderatorgrensesnitt</Link>
       </section>
 
+      <section style={{ ...cardStyle, marginBottom: "1rem" }}>
+        <h2 style={{ marginTop: 0 }}>Morning Coffee Challenge – Workshop</h2>
+        <p>Test alle utfordringene uten å påvirke offentlig statistikk eller topplister.</p>
+        <a className="primary-button admin-action admin-action-primary" href="https://morningcoffeelabs.no/breakroom/?workshop=1">Åpne Workshop</a>
+      </section>
+
       <AnalyticsSection
         title="Alle sider"
         description="Sidevisninger og butikk-klikk for gjeldende periode og totalt. Avsluttede perioder lagres automatisk i statistikkarkivet ved nullstilling."
