@@ -87,6 +87,7 @@ const en = {
       mark: "APPS · GAMES · IDEAS",
     },
     apps: {
+      challenge: "Take a coffee break with today's challenge. Test yourself, beat records and challenge friends and colleagues.",
       mosaic: "A private plural app for alters, fronting and journals – with your data stored locally and sharing on your terms.",
       kicker: "",
       title: "Solutions",
@@ -129,7 +130,7 @@ const en = {
       concept: "Concept",
       visualComing: "Artwork coming",
     },
-    actions: { readMore: "Read more", visit: "See the idea bank" },
+    actions: { readMore: "Read more", visit: "See the idea bank", playChallenge: "Try today's challenge" },
     origin: {
       kicker: "And then the ‘boring’ things",
       title: "Digital tools for real work",

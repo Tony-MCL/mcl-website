@@ -1,8 +1,23 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useI18n } from "../i18n/useI18n";
 
 const assetBase = import.meta.env.BASE_URL || "/";
+
+function useSiteTheme() {
+  const readTheme = () => document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+  const [theme, setTheme] = useState<"light" | "dark">(readTheme);
+
+  useEffect(() => {
+    const syncTheme = () => setTheme(readTheme());
+    const observer = new MutationObserver(syncTheme);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    syncTheme();
+    return () => observer.disconnect();
+  }, []);
+
+  return theme;
+}
 
 function useMobileCarousel() {
   const ref = useRef<HTMLDivElement>(null);
@@ -79,9 +94,10 @@ type ProductCardProps = {
   accent: string;
   href?: string;
   cta?: string;
+  reloadDocument?: boolean;
 };
 
-const ProductCard: React.FC<ProductCardProps> = ({ name, description, image, imageClassName = "", accent, href, cta }) => {
+const ProductCard: React.FC<ProductCardProps> = ({ name, description, image, imageClassName = "", accent, href, cta, reloadDocument = false }) => {
   const content = <>
     <div className="product-card-media" style={{ "--product-accent": accent } as React.CSSProperties}>
       {image ? <img className={imageClassName} src={`${assetBase}${image}`} alt={`${name} logo`} /> : <div className="media-placeholder" aria-hidden="true"><span>{name.charAt(0)}</span></div>}
@@ -93,11 +109,12 @@ const ProductCard: React.FC<ProductCardProps> = ({ name, description, image, ima
     </div>
   </>;
 
-  return href ? <Link className="product-card product-card-link" to={href}>{content}</Link> : <article className="product-card">{content}</article>;
+  return href ? <Link className="product-card product-card-link" to={href} reloadDocument={reloadDocument}>{content}</Link> : <article className="product-card">{content}</article>;
 };
 
 const HomePage: React.FC = () => {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const theme = useSiteTheme();
   const appsCarouselRef = useMobileCarousel();
   const currentCarouselRef = useMobileCarousel();
   const pipelineCarouselRef = useMobileCarousel();
@@ -137,6 +154,7 @@ const HomePage: React.FC = () => {
           <p>{t("homeNew.apps.intro")}</p>
         </div>
         <div ref={appsCarouselRef} className="product-grid product-grid-featured">
+          <ProductCard name="Morning Coffee Challenge" description={t("homeNew.apps.challenge")} image="morning_coffee_challenge_icon.webp" imageClassName="product-logo-contain" accent="#ba8457" href={`/breakroom?lang=${lang}&theme=${theme}`} cta={t("homeNew.actions.playChallenge")} reloadDocument />
           <ProductCard name="Mosaic ME" description={t("homeNew.apps.mosaic")} image="mosaic_me_logo.png" imageClassName="product-logo-contain" accent="#9064e8" href="/mosaic-me" cta={t("homeNew.actions.readMore")} />
           <ProductCard name="Kvittek" description={t("homeNew.apps.kvittek")} image="kvitteklogo.png" accent="#ff9a3d" href="/receipts" cta={t("homeNew.actions.readMore")} />
           <ProductCard name="FindBack" description={t("homeNew.apps.findback")} image="findback-icon.png" imageClassName="product-logo-app-icon" accent="#087cf0" href="/findback" cta={t("homeNew.actions.readMore")} />

@@ -87,6 +87,7 @@ const no = {
       mark: "APPER · SPILL · IDÉER",
     },
     apps: {
+      challenge: "Ta en kaffepause med dagens utfordring. Test deg selv, slå rekorder og utfordre venner og kollegaer.",
       mosaic: "En privat plural-app for alters, fronting og journaler – med dataene dine lagret lokalt og deling på dine premisser.",
       kicker: "",
       title: "Løsninger",
@@ -129,7 +130,7 @@ const no = {
       concept: "Konsept",
       visualComing: "Grafikk kommer",
     },
-    actions: { readMore: "Les mer", visit: "Se idébanken" },
+    actions: { readMore: "Les mer", visit: "Se idébanken", playChallenge: "Prøv dagens utfordring" },
     origin: {
       kicker: "Og så de «kjedelige» tingene",
       title: "Digitale verktøy for ekte arbeid",
