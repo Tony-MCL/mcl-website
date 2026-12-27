@@ -70,8 +70,8 @@ async function api<T>(action: string, body?: object, user?: User): Promise<T> {
   return result as T;
 }
 
-function LibraryModal({ title, closeLabel, busy, onClose, children, compact = false }: {
-  title: string; closeLabel: string; busy: boolean; onClose: () => void; children: React.ReactNode; compact?: boolean;
+function LibraryModal({ title, closeLabel, busy, onClose, children, compact = false, embedded = false }: {
+  title: string; closeLabel: string; busy: boolean; onClose: () => void; children: React.ReactNode; compact?: boolean; embedded?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = React.useId();
@@ -82,7 +82,8 @@ function LibraryModal({ title, closeLabel, busy, onClose, children, compact = fa
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => { dialog.close(); document.body.style.overflow = previous; };
-  }, []);
+  }, [embedded]);
+  if (embedded) return <section className="r4-library-panel r4-library-embedded-form" aria-labelledby={titleId}><h2 id={titleId}>{title}</h2>{children}</section>;
   return <dialog ref={ref} className={"r4-library-modal" + (compact ? " r4-library-modal-compact" : "")} aria-labelledby={titleId}
     onCancel={event => { event.preventDefault(); if (!busy) onClose(); }}>
     <div className="r4-library-modal-inner">
@@ -130,6 +131,7 @@ export default function R4LibraryPage() {
   const { search, pathname } = useLocation();
   const navigate = useNavigate();
   const manage = new URLSearchParams(search).get("manage") === "1";
+  const embedded = !manage && pathname === libraryBase && new URLSearchParams(search).get("app") === "contribute";
   const path = pathname.slice(libraryBase.length).split("/").filter(Boolean);
   const [routeCategory = "", routeFolder = "", routePart = "", routeFourth = "", routeFifth = ""] = path;
   const routeSubfolder = routePart === "message" ? "" : routePart;
@@ -142,7 +144,7 @@ export default function R4LibraryPage() {
   const [filterLanguage, setFilterLanguage] = useState("");
   const [sortOrder, setSortOrder] = useState<SortOrder>(initialSortOrder);
   useEffect(() => { try { localStorage.setItem(sortPreferenceKey, sortOrder); } catch { /* preference is optional */ } }, [sortOrder]);
-  const [showForm, setShowForm] = useState(false);
+  const [showForm, setShowForm] = useState(embedded);
   const [category, setCategory] = useState("");
   const [folderId, setFolderId] = useState("");
   const [subfolderChoice, setSubfolderChoice] = useState("");
@@ -216,7 +218,7 @@ export default function R4LibraryPage() {
   }
   useEffect(() => { void refresh(); }, []);
   useEffect(() => {
-    setAdminUser(null); setAdminChecked(false); setPending([]); setAdminError(""); setEditing(null); setShowForm(false);
+    setAdminUser(null); setAdminChecked(false); setPending([]); setAdminError(""); setEditing(null); setShowForm(embedded);
     if (!manage) return;
     let active = true;
     let generation = 0;
@@ -235,7 +237,24 @@ export default function R4LibraryPage() {
       }
     });
     return () => { active = false; unsubscribe(); };
-  }, [manage]);
+  }, [manage, embedded]);
+  // The native app supplies an explicitly selected draft in memory, never in the URL.
+  // Consume it once, including if the WebView finished before this effect was attached.
+  useEffect(() => {
+    if (!embedded) return;
+    const bridge = window as Window & { r4ContributionDraft?: unknown };
+    const receive = () => {
+      const draft = bridge.r4ContributionDraft;
+      delete bridge.r4ContributionDraft;
+      if (!draft || typeof draft !== "object") return;
+      const item = draft as { title?: unknown; text?: unknown };
+      if (typeof item.title !== "string" || typeof item.text !== "string") return;
+      setTitle(item.title); setMessage(item.text); setConsent(false); setShowForm(true);
+    };
+    window.addEventListener("r4:contribution-draft", receive);
+    receive();
+    return () => window.removeEventListener("r4:contribution-draft", receive);
+  }, [embedded]);
   useEffect(() => {
     setToken("");
     setVerificationError(false);
@@ -287,7 +306,7 @@ export default function R4LibraryPage() {
   function startEdit(target: EditTarget) { setEditError(""); setEditing(target); }
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    if (busy || (manage && !adminUser) || (!isAdmin && !token) || !category || !folderId || (folderId === "new" && !newFolder.trim()) || (folderId !== "new" && !selectedFolder)) return;
+    if (busy || title.length > 120 || message.length > 4000 || (manage && !adminUser) || (!isAdmin && !token) || !category || !folderId || (folderId === "new" && !newFolder.trim()) || (folderId !== "new" && !selectedFolder)) return;
     const folder = folderId === "new" ? newFolder.trim() : selectedFolder?.name || "";
     setBusy(true); setError(""); setFeedback("");
     try {
@@ -370,16 +389,17 @@ export default function R4LibraryPage() {
   ];
 
   return (
-    <main className="page r4-library">
-      <section className="fs-hero">
+    <main className={"page r4-library" + (embedded ? " r4-library-embedded" : "")}>
+      {!embedded && <section className="fs-hero">
         <Link className="r4-library-back" to={routeCategory ? (invalidPath ? linkTo() : parentLink) : manage ? "/admin" : "/r4"}>← {routeCategory ? l("Back", "Tilbake") : manage ? l("Back to Admin", "Tilbake til Admin") : l("Back to R4", "Tilbake til R4")}</Link>
         <h1>R4 Community Message Library</h1>
         {!routeCategory && <><p>{l("Find ready-to-use messages, copy them for free or share your own templates with the community.", "Finn ferdige standardmeldinger, kopier dem gratis eller del dine egne med andre.")}</p><p>{l("No account or app required.", "Du trenger verken konto eller app.")}</p></>}
         {routeCategory && (!manage || isAdmin) && <button type="button" className="status-button" onClick={openContribution}>
           {isAdmin ? l("Add a message", "Legg til melding") : l("Contribute a message", "Bidra med en melding")}
         </button>}
-      </section>
+      </section>}
 
+      {embedded && !showForm && !feedback && <button type="button" className="status-button" onClick={openContribution}>{l("Contribute a message", "Bidra med en melding")}</button>}
       {manage && <section className="intro-card r4-library-panel">
         <h2>{l("Library management", "Administrasjon av biblioteket")}</h2>
         {!adminChecked ? <p role="status">{l("Checking administrator access…", "Kontrollerer administratortilgang…")}</p> : !isAdmin ? <>
@@ -407,8 +427,10 @@ export default function R4LibraryPage() {
         {adminError && <p role="alert">{errorText(adminError)}</p>}
       </section>}
 
-      {showForm && (!manage || isAdmin) && <LibraryModal title={l("Share a reusable message", "Del en standardmelding")} closeLabel={l("Close", "Lukk")} busy={busy} onClose={() => setShowForm(false)}>
+      {showForm && (!manage || isAdmin) && <LibraryModal title={l("Share a reusable message", "Del en standardmelding")} closeLabel={l("Close", "Lukk")} busy={busy} embedded={embedded} onClose={() => setShowForm(false)}>
         <form className="r4-library-form" onSubmit={submit}>
+          {embedded && loadError && <div role="alert"><p>{errorText(loadError)}</p><button type="button" className="status-button" onClick={() => void refresh()}>{l("Try again", "Prøv igjen")}</button></div>}
+          {embedded && !catalogue && !loadError && <p role="status">{l("Loading library…", "Laster biblioteket…")}</p>}
           <label>{l("Main category", "Hovedkategori")}
             <select required value={category} onChange={e => chooseCategory(e.target.value)}>
               <option value="">{l("Choose a category", "Velg hovedkategori")}</option>
@@ -441,6 +463,7 @@ export default function R4LibraryPage() {
           </>}
           <label>{l("Message title", "Meldingstittel")}
             <input required maxLength={120} value={title} onChange={e => setTitle(e.target.value)} />
+            {title.length > 120 && <small role="alert">{l("Shorten the title to 120 characters or fewer.", "Forkort tittelen til maks 120 tegn.")}</small>}
           </label>
           <label>{l("Signature (optional)", "Signatur (valgfritt)")}
             <input maxLength={60} value={signature} onChange={e => setSignature(e.target.value)} placeholder={l("Your Alias", "Ditt alias")} />
@@ -454,6 +477,7 @@ export default function R4LibraryPage() {
           <label>{l("Message", "Melding")}
             <textarea className={category === "ascii-art" ? "r4-library-ascii-input" : undefined} required rows={6} maxLength={4000} value={message} onChange={e => setMessage(e.target.value)} />
             <small>{message.length} / 4000</small>
+            {message.length > 4000 && <small role="alert">{l("Shorten the message to 4000 characters or fewer before submitting.", "Forkort meldingen til maks 4000 tegn før innsending.")}</small>}
           </label>
           <label className="r4-library-consent"><input type="checkbox" required checked={consent} onChange={e => setConsent(e.target.checked)} />
             <span>{l("I have the right to share this text and grant permission for public display and reuse. It does not contain personal or confidential information.", "Jeg har rett til å dele teksten og gir tillatelse til offentlig visning og gjenbruk. Den inneholder ikke personopplysninger eller konfidensiell informasjon.")}</span>
@@ -462,7 +486,7 @@ export default function R4LibraryPage() {
             {!siteKey ? <p role="status">{l("Submissions are currently unavailable.", "Innsending er for øyeblikket utilgjengelig.")}</p> : <div ref={widgetRef} />}
             {verificationError && <button type="button" className="status-button" onClick={() => setChallenge(v => v + 1)}>{l("Retry verification", "Prøv verifisering på nytt")}</button>}
           </>}
-          <button className="status-button" disabled={busy || !catalogue || !category || !folderId || (folderId === "new" && !newFolder.trim()) || (folderId !== "new" && !selectedFolder) || (!isAdmin && !token)}>
+          <button className="status-button" disabled={busy || title.length > 120 || message.length > 4000 || !catalogue || !category || !folderId || (folderId === "new" && !newFolder.trim()) || (folderId !== "new" && !selectedFolder) || (!isAdmin && !token)}>
             {busy ? l("Submitting…", "Sender…") : isAdmin ? l("Publish message", "Publiser melding") : l("Submit message", "Send inn melding")}
           </button>
           {error && <p role="alert">{errorText(error)}</p>}
@@ -500,7 +524,7 @@ export default function R4LibraryPage() {
         </form>
       </LibraryModal>}
 
-      <section className="r4-library-panel r4-library-browser">
+      {!embedded && <section className="r4-library-panel r4-library-browser">
         {routeCategory && <div className="r4-library-breadcrumbs" aria-label={l("Current location", "Gjeldende plassering")}>
           {breadcrumbs.map((crumb, index) => <React.Fragment key={crumb.to}>
             {index > 0 && <span aria-hidden="true">/</span>}
@@ -572,7 +596,7 @@ export default function R4LibraryPage() {
             </>}
           </>}
         <p aria-live="polite" className="r4-library-sr">{copyStatus && copyStatus !== "error" ? l("Message copied", "Meldingen er kopiert") : ""}</p>
-      </section>
+      </section>}
     </main>
   );
 }

@@ -114,3 +114,8 @@
 
 .r4-library-format-note { max-width: 850px; margin: 0 0 1rem; color: var(--mcl-muted); font-size: .9rem; line-height: 1.5; }
 .r4-library-format-note strong { color: var(--mcl-text); }
+
+/* Native app uses the same contribution form without website navigation. */
+.r4-library-embedded { padding: 1rem; width: 100%; max-width: 760px; margin: 0 auto; box-sizing: border-box; }
+.r4-library-embedded-form { padding: 0; }
+.r4-library-embedded-form > h2 { margin: 0 0 1rem; }
