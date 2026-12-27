@@ -12,7 +12,7 @@ type Feedback = "" | "published" | "published_pending_review" | "pending";
 type Catalogue = { version: number; folders: Folder[]; siteKey: string };
 type Turnstile = {
   render: (element: HTMLElement, options: {
-    sitekey: string; action: string; theme: "auto"; callback: (token: string) => void;
+    sitekey: string; action: string; theme: "auto" | "dark" | "light"; callback: (token: string) => void;
     "expired-callback": () => void; "error-callback": () => void;
   }) => string;
   remove: (id: string) => void;
@@ -285,14 +285,15 @@ export default function R4LibraryPage() {
       if (!active) return;
       widget = instance;
       widgetId = instance.render(element, {
-        sitekey: siteKey, action: "r4_submit", theme: "auto",
+        sitekey: siteKey, action: "r4_submit",
+        theme: embedded ? (document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light") : "auto",
         callback: value => { if (active) { setToken(value); setVerificationError(false); } },
         "expired-callback": () => { if (active) setToken(""); },
         "error-callback": () => { if (active) { setToken(""); setVerificationError(true); } },
       });
     }).catch(() => { if (active) setVerificationError(true); });
     return () => { active = false; if (widget && widgetId !== undefined) widget.remove(widgetId); };
-  }, [showForm, siteKey, isAdmin, manage, challenge]);
+  }, [showForm, siteKey, isAdmin, manage, challenge, embedded]);
 
   async function reloadPending(user: User) {
     const data = await api<{pending: Pending[]}>("pending", undefined, user);

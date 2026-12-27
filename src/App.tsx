@@ -1,6 +1,6 @@
 import React from "react";
 import ScrollToTop from "./ScrollToTop";
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 import { pageIdForPath, trackSiteEvent } from "./lib/siteAnalytics";
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 
@@ -81,6 +81,34 @@ const AppShell: React.FC = () => {
   const embeddedContribution = location.pathname === "/r4/library" &&
     new URLSearchParams(location.search).get("app") === "contribute" &&
     new URLSearchParams(location.search).get("manage") !== "1";
+
+  // The normal site's Header owns its theme preference; the embedded form has
+  // no Header. Use the app's explicit device theme (or the browser media
+  // preference for a direct embedded-page visit), without touching saved site preferences.
+  useLayoutEffect(() => {
+    if (!embeddedContribution) return;
+    const root = document.documentElement;
+    const previousTheme = root.getAttribute("data-theme");
+    const previousColorScheme = root.style.colorScheme;
+    const requested = new URLSearchParams(location.search).get("theme");
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const apply = () => {
+      const theme = requested === "dark" || requested === "light"
+        ? requested
+        : media.matches ? "dark" : "light";
+      if (theme === "dark") root.setAttribute("data-theme", "dark");
+      else root.removeAttribute("data-theme");
+      root.style.colorScheme = theme;
+    };
+    apply();
+    media.addEventListener("change", apply);
+    return () => {
+      media.removeEventListener("change", apply);
+      if (previousTheme === null) root.removeAttribute("data-theme");
+      else root.setAttribute("data-theme", previousTheme);
+      root.style.colorScheme = previousColorScheme;
+    };
+  }, [embeddedContribution, location.search]);
 
   const isCleanProductRoute =
     location.pathname === "/husket" ||
