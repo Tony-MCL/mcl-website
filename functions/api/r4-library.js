@@ -1,9 +1,12 @@
-// Public catalogue and moderated contributions. Only this API uses D1.
+// Public catalogue and post-moderated contributions. Only this API uses D1.
 const HEADERS = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: HEADERS });
 const fail = (code, status) => json({ error: code }, status);
 const clean = (value) => typeof value === "string" ? value.trim() : "";
 const normalize = (value) => value.normalize("NFKC").replace(/\s+/g, " ").trim().toLowerCase();
+// A non-null publication timestamp makes a pending contribution public without removing it from the review queue.
+// Older, unpublished pending submissions are deliberately left private until approved.
+const PUBLIC_MESSAGES = "(status = 'published' OR (status = 'pending' AND published_at IS NOT NULL))";
 const languages = new Set(["ar","zh","cs","da","de","en","es","fi","fr","el","hi","id","it","ja","ko","nl","no","pl","pt","ro","ru","sv","th","tr","uk","vi","other"]);
 async function digest(value) {
   return new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)));
@@ -98,7 +101,7 @@ export async function onRequest({ request, env }) {
   if (!db) return fail("not_configured", 503);
   try {
     if (request.method === "GET" && action === "library") {
-      const { results } = await db.prepare("SELECT id, folder_key, folder_name, title, body, language, created_at, published_at, signature FROM r4_messages WHERE status = 'published' ORDER BY COALESCE(published_at, created_at), id").all();
+      const { results } = await db.prepare(`SELECT id, folder_key, folder_name, title, body, language, created_at, published_at, signature FROM r4_messages WHERE ${PUBLIC_MESSAGES} ORDER BY COALESCE(published_at, created_at), id`).all();
       const folders = publicFolders(await knownFolders(db), results);
       const messageId = url.searchParams.get("message");
       const folderId = url.searchParams.get("folder");
@@ -114,7 +117,7 @@ export async function onRequest({ request, env }) {
     }
     if (request.method === "GET" && action === "pending") {
       if (!await admin(request, env)) return fail("unauthorized", 401);
-      const { results } = await db.prepare("SELECT m.id, COALESCE(f.name, m.folder_name) AS folder_name, f.category, p.name AS parent_name, m.title, m.body, m.language, m.created_at, m.signature FROM r4_messages m LEFT JOIN r4_folders f ON f.id = m.folder_key LEFT JOIN r4_folders p ON p.id = f.parent_id WHERE m.status = 'pending' ORDER BY m.created_at, m.id").all();
+      const { results } = await db.prepare("SELECT m.id, COALESCE(f.name, m.folder_name) AS folder_name, f.category, p.name AS parent_name, m.title, m.body, m.language, m.created_at, m.published_at, m.signature FROM r4_messages m LEFT JOIN r4_folders f ON f.id = m.folder_key LEFT JOIN r4_folders p ON p.id = f.parent_id WHERE m.status = 'pending' ORDER BY m.created_at, m.id").all();
       return json({ pending: results });
     }
     if (request.method !== "POST") return fail("not_found", 404);
@@ -156,9 +159,9 @@ export async function onRequest({ request, env }) {
       if (!target) return fail("not_found", 404);
       const id = crypto.randomUUID();
       const status = isAdmin ? "published" : "pending";
-      const result = await db.prepare("INSERT OR IGNORE INTO r4_messages (id, folder_key, folder_name, title, title_key, body, language, status, published_at, signature) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(id, target.id, target.name, title, normalize(title), body, language, status, isAdmin ? new Date().toISOString() : null, signature).run();
+      const result = await db.prepare("INSERT OR IGNORE INTO r4_messages (id, folder_key, folder_name, title, title_key, body, language, status, published_at, signature) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(id, target.id, target.name, title, normalize(title), body, language, status, new Date().toISOString(), signature).run();
       if (!result.meta.changes) return fail("duplicate", 409);
-      return json({ id, status, folderId: root.id, targetId: target.id }, 201);
+      return json({ id, status, published: true, folderId: root.id, targetId: target.id }, 201);
     }
 
     if (action === "edit" || action === "rename_folder") {
@@ -168,9 +171,9 @@ export async function onRequest({ request, env }) {
         if (!/^[a-f0-9-]{36}$/.test(id) || !validMessage(title, body, language)) return fail("invalid_fields", 400);
         if (!validSignature(data.signature)) return fail("invalid_signature", 400);
         const signature = data.signature === undefined ? null : clean(data.signature);
-        const result = await db.prepare("UPDATE OR IGNORE r4_messages SET title = ?, title_key = ?, body = ?, language = ?, signature = COALESCE(?, signature) WHERE id = ? AND status = 'published'").bind(title, normalize(title), body, language, signature, id).run();
+        const result = await db.prepare(`UPDATE OR IGNORE r4_messages SET title = ?, title_key = ?, body = ?, language = ?, signature = COALESCE(?, signature) WHERE id = ? AND ${PUBLIC_MESSAGES}`).bind(title, normalize(title), body, language, signature, id).run();
         if (result.meta.changes) return json({ ok: true });
-        const row = await db.prepare("SELECT id FROM r4_messages WHERE id = ? AND status = 'published'").bind(id).first();
+        const row = await db.prepare(`SELECT id FROM r4_messages WHERE id = ? AND ${PUBLIC_MESSAGES}`).bind(id).first();
         return row ? fail("duplicate", 409) : fail("not_found", 404);
       }
       const id = clean(data.id), name = clean(data.name).replace(/\s+/g, " ");
@@ -194,11 +197,11 @@ export async function onRequest({ request, env }) {
       if (!/^[a-f0-9-]{36}$/.test(id)) return fail("invalid_fields", 400);
       let result;
       if (data.decision === "approve") {
-        result = await db.prepare("UPDATE r4_messages SET status = 'published', published_at = ? WHERE id = ? AND status = 'pending'").bind(new Date().toISOString(), id).run();
+        result = await db.prepare("UPDATE r4_messages SET status = 'published', published_at = COALESCE(published_at, ?) WHERE id = ? AND status = 'pending'").bind(new Date().toISOString(), id).run();
       } else if (data.decision === "reject") {
         result = await db.prepare("DELETE FROM r4_messages WHERE id = ? AND status = 'pending'").bind(id).run();
       } else if (data.decision === "remove") {
-        result = await db.prepare("DELETE FROM r4_messages WHERE id = ? AND status = 'published'").bind(id).run();
+        result = await db.prepare(`DELETE FROM r4_messages WHERE id = ? AND ${PUBLIC_MESSAGES}`).bind(id).run();
       } else return fail("invalid_fields", 400);
       return result.meta.changes ? json({ ok: true }) : fail("not_found", 404);
     }

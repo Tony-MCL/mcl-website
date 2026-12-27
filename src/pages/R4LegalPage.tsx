@@ -60,7 +60,7 @@ const legalContent: Record<"no" | "en", Record<LegalType, LegalDocument>> = {
         {
           title: "7. Nettbibliotek og personvern",
           body:
-            "Dine private, lokalt lagrede meldinger sendes ikke til Morning Coffee Labs. Det valgfrie offentlige meldingsbiblioteket krever internett. Når du sender inn et bidrag, behandles kategori, mappe, tittel, tekst, språk og eventuell signatur for moderering og offentlig visning etter godkjenning. Ikke send inn personopplysninger eller konfidensielt innhold. Nettjenesten bruker Cloudflare, inkludert Turnstile for å beskytte innsendingsskjemaet mot spam, og nettvisningen bruker informasjonskapsler og lokal nettleserlagring for verifisering og innstillinger. Nettstedet kan registrere sidevisninger. Du kan be om fjerning av offentlig innhold via post@morningcoffeelabs.no.",
+            "Dine private, lokalt lagrede meldinger sendes ikke til Morning Coffee Labs. Det valgfrie offentlige meldingsbiblioteket krever internett. Når du sender inn et bidrag, behandles kategori, mappe, tittel, tekst, språk og eventuell signatur for umiddelbar offentlig visning og etterfølgende moderering. Ikke send inn personopplysninger eller konfidensielt innhold. Nettjenesten bruker Cloudflare, inkludert Turnstile for å beskytte innsendingsskjemaet mot spam, og nettvisningen bruker informasjonskapsler og lokal nettleserlagring for verifisering og innstillinger. Nettstedet kan registrere sidevisninger. Du kan be om fjerning av offentlig innhold via post@morningcoffeelabs.no.",
         },
         {
           title: "8. Sletting",
@@ -70,7 +70,7 @@ const legalContent: Record<"no" | "en", Record<LegalType, LegalDocument>> = {
         {
           title: "9. Barn",
           body:
-            "R4 er ikke laget for å samle inn personopplysninger fra barn. Det offentlige biblioteket har ingen brukerkontoer eller direkte kommunikasjon mellom brukere; bidrag modereres før de publiseres.",
+            "R4 er ikke laget for å samle inn personopplysninger fra barn. Det offentlige biblioteket har ingen brukerkontoer eller direkte kommunikasjon mellom brukere; bidrag publiseres umiddelbart og modereres i etterkant.",
         },
         {
           title: "10. Endringer",
@@ -107,7 +107,7 @@ const legalContent: Record<"no" | "en", Record<LegalType, LegalDocument>> = {
         {
           title: "4. Brukerens innhold og ansvar",
           body:
-            "Du er ansvarlig for innholdet du oppretter, lagrer, kopierer og bruker gjennom R4. Du må sikre at innholdet og bruken av det følger gjeldende lovverk, avtaler og eventuelle regler i tredjepartsapper eller tjenester. Bidrag til det offentlige biblioteket må være innhold du har rett til å dele og gi tillatelse til offentlig visning og gjenbruk av. Trakassering, trusler, hatefulle ytringer, spam, ulovlig innhold og private eller konfidensielle opplysninger er ikke tillatt. Bidrag vurderes før publisering og kan avvises eller fjernes. Rapporter uønsket innhold til post@morningcoffeelabs.no.",
+            "Du er ansvarlig for innholdet du oppretter, lagrer, kopierer og bruker gjennom R4. Du må sikre at innholdet og bruken av det følger gjeldende lovverk, avtaler og eventuelle regler i tredjepartsapper eller tjenester. Bidrag til det offentlige biblioteket må være innhold du har rett til å dele og gi tillatelse til offentlig visning og gjenbruk av. Trakassering, trusler, hatefulle ytringer, spam, ulovlig innhold og private eller konfidensielle opplysninger er ikke tillatt. Bidrag publiseres umiddelbart og vurderes i etterkant. Bidrag som ikke følger retningslinjene kan fjernes. Rapporter uønsket innhold til post@morningcoffeelabs.no.",
         },
         {
           title: "5. Tredjepartsapper",
@@ -181,7 +181,7 @@ const legalContent: Record<"no" | "en", Record<LegalType, LegalDocument>> = {
         {
           title: "7. Online library and privacy",
           body:
-            "Your private, locally saved messages are not sent to Morning Coffee Labs. The optional public message library requires internet access. When you submit a contribution, its category, folder, title, text, language and optional signature are processed for moderation and public display after approval. Do not submit personal or confidential information. The online service uses Cloudflare, including Turnstile to protect the submission form against spam, and the web view uses cookies and browser storage for verification and preferences. The website may record page views. You can request removal of public content by emailing post@morningcoffeelabs.no.",
+            "Your private, locally saved messages are not sent to Morning Coffee Labs. The optional public message library requires internet access. When you submit a contribution, its category, folder, title, text, language and optional signature are processed for immediate public display and subsequent moderation. Do not submit personal or confidential information. The online service uses Cloudflare, including Turnstile to protect the submission form against spam, and the web view uses cookies and browser storage for verification and preferences. The website may record page views. You can request removal of public content by emailing post@morningcoffeelabs.no.",
         },
         {
           title: "8. Deletion",
@@ -191,7 +191,7 @@ const legalContent: Record<"no" | "en", Record<LegalType, LegalDocument>> = {
         {
           title: "9. Children",
           body:
-            "R4 is not designed to collect personal data from children. The public library has no user accounts or direct communication between users; contributions are moderated before publication.",
+            "R4 is not designed to collect personal data from children. The public library has no user accounts or direct communication between users; contributions are published immediately and moderated afterwards.",
         },
         {
           title: "10. Changes",
@@ -228,7 +228,7 @@ const legalContent: Record<"no" | "en", Record<LegalType, LegalDocument>> = {
         {
           title: "4. Your content and responsibility",
           body:
-            "You are responsible for the content you create, store, copy, and use through R4. You must ensure that the content and your use of it comply with applicable law, agreements, and any rules of third-party apps or services. Only contribute content to the public library that you are entitled to share and grant permission for public display and reuse. Harassment, threats, hateful content, spam, illegal content and personal or confidential information are not allowed. Contributions are reviewed before publication and may be rejected or removed. Report objectionable content to post@morningcoffeelabs.no.",
+            "You are responsible for the content you create, store, copy, and use through R4. You must ensure that the content and your use of it comply with applicable law, agreements, and any rules of third-party apps or services. Only contribute content to the public library that you are entitled to share and grant permission for public display and reuse. Harassment, threats, hateful content, spam, illegal content and personal or confidential information are not allowed. Contributions are published immediately and reviewed afterwards. Contributions that do not meet the community standards may be removed. Report objectionable content to post@morningcoffeelabs.no.",
         },
         {
           title: "5. Third-party apps",
