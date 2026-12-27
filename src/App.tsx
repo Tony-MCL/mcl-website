@@ -78,6 +78,10 @@ const AppShell: React.FC = () => {
     return () => document.removeEventListener("click", onClick);
   }, []);
 
+  const embeddedContribution = location.pathname === "/r4/library" &&
+    new URLSearchParams(location.search).get("app") === "contribute" &&
+    new URLSearchParams(location.search).get("manage") !== "1";
+
   const isCleanProductRoute =
     location.pathname === "/husket" ||
     location.pathname.startsWith("/husket/") ||
@@ -99,7 +103,7 @@ const AppShell: React.FC = () => {
       <Seo />
       <ScrollToTop />
 
-      <Header />
+      {!embeddedContribution && <Header />}
 
       <div className="app-content">
         <Routes>
@@ -162,7 +166,7 @@ const AppShell: React.FC = () => {
         </Routes>
       </div>
 
-      <Footer />
+      {!embeddedContribution && <Footer />}
     </div>
   );
 };

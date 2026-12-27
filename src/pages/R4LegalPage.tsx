@@ -35,7 +35,7 @@ const legalContent: Record<"no" | "en", Record<LegalType, LegalDocument>> = {
         {
           title: "2. Lokal lagring",
           body:
-            "Meldinger, titler, valg av målapp og andre appinnstillinger lagres lokalt på enheten din. R4 har ingen brukerkonto, ingen skylagring og ingen synkronisering i den aktuelle versjonen.",
+            "Meldinger, titler, valg av målapp og andre appinnstillinger lagres lokalt på enheten din. R4 har ingen brukerkonto, sikkerhetskopi i skyen eller synkronisering av dine private meldinger.",
         },
         {
           title: "3. Innhold i andre apper",
@@ -58,9 +58,9 @@ const legalContent: Record<"no" | "en", Record<LegalType, LegalDocument>> = {
             "Når du velger en lagret melding, kopierer eller setter R4 inn meldingsteksten via funksjonene som er tilgjengelige på enheten din. R4 sender ikke teksten automatisk. Du velger selv hvor og om teksten skal limes inn eller sendes.",
         },
         {
-          title: "7. Ingen analyse, annonser eller sporing",
+          title: "7. Nettbibliotek og personvern",
           body:
-            "R4 bruker ikke analyseverktøy, annonsetjenester eller sporingsteknologi i den aktuelle versjonen. Morning Coffee Labs mottar ikke innholdet i meldingene du lagrer.",
+            "Dine private, lokalt lagrede meldinger sendes ikke til Morning Coffee Labs. Det valgfrie offentlige meldingsbiblioteket krever internett. Når du sender inn et bidrag, behandles kategori, mappe, tittel, tekst, språk og eventuell signatur for moderering og offentlig visning etter godkjenning. Ikke send inn personopplysninger eller konfidensielt innhold. Nettjenesten bruker Cloudflare, inkludert Turnstile for å beskytte innsendingsskjemaet mot spam, og nettvisningen bruker informasjonskapsler og lokal nettleserlagring for verifisering og innstillinger. Nettstedet kan registrere sidevisninger. Du kan be om fjerning av offentlig innhold via post@morningcoffeelabs.no.",
         },
         {
           title: "8. Sletting",
@@ -70,7 +70,7 @@ const legalContent: Record<"no" | "en", Record<LegalType, LegalDocument>> = {
         {
           title: "9. Barn",
           body:
-            "R4 er ikke laget for å samle inn personopplysninger fra barn og inneholder ingen konto, sosial funksjon eller deling av brukerinnhold mellom brukere.",
+            "R4 er ikke laget for å samle inn personopplysninger fra barn. Det offentlige biblioteket har ingen brukerkontoer eller direkte kommunikasjon mellom brukere; bidrag modereres før de publiseres.",
         },
         {
           title: "10. Endringer",
@@ -107,7 +107,7 @@ const legalContent: Record<"no" | "en", Record<LegalType, LegalDocument>> = {
         {
           title: "4. Brukerens innhold og ansvar",
           body:
-            "Du er ansvarlig for innholdet du oppretter, lagrer, kopierer og bruker gjennom R4. Du må sikre at innholdet og bruken av det følger gjeldende lovverk, avtaler og eventuelle regler i tredjepartsapper eller tjenester.",
+            "Du er ansvarlig for innholdet du oppretter, lagrer, kopierer og bruker gjennom R4. Du må sikre at innholdet og bruken av det følger gjeldende lovverk, avtaler og eventuelle regler i tredjepartsapper eller tjenester. Bidrag til det offentlige biblioteket må være innhold du har rett til å dele og gi tillatelse til offentlig visning og gjenbruk av. Trakassering, trusler, hatefulle ytringer, spam, ulovlig innhold og private eller konfidensielle opplysninger er ikke tillatt. Bidrag vurderes før publisering og kan avvises eller fjernes. Rapporter uønsket innhold til post@morningcoffeelabs.no.",
         },
         {
           title: "5. Tredjepartsapper",
@@ -156,7 +156,7 @@ const legalContent: Record<"no" | "en", Record<LegalType, LegalDocument>> = {
         {
           title: "2. Local storage",
           body:
-            "Messages, titles, selected target app, and other app settings are stored locally on your device. R4 has no user account, cloud storage, or synchronization in the current version.",
+            "Messages, titles, selected target app, and other app settings are stored locally on your device. R4 has no user account, cloud backup, or synchronization of your private messages.",
         },
         {
           title: "3. Content in other apps",
@@ -179,9 +179,9 @@ const legalContent: Record<"no" | "en", Record<LegalType, LegalDocument>> = {
             "When you select a saved message, R4 copies or inserts the message text using the functions available on your device. R4 does not automatically send the text. You choose where and whether to paste or send it.",
         },
         {
-          title: "7. No analytics, advertising, or tracking",
+          title: "7. Online library and privacy",
           body:
-            "R4 does not use analytics tools, advertising services, or tracking technology in the current version. Morning Coffee Labs does not receive the content of messages you save.",
+            "Your private, locally saved messages are not sent to Morning Coffee Labs. The optional public message library requires internet access. When you submit a contribution, its category, folder, title, text, language and optional signature are processed for moderation and public display after approval. Do not submit personal or confidential information. The online service uses Cloudflare, including Turnstile to protect the submission form against spam, and the web view uses cookies and browser storage for verification and preferences. The website may record page views. You can request removal of public content by emailing post@morningcoffeelabs.no.",
         },
         {
           title: "8. Deletion",
@@ -191,7 +191,7 @@ const legalContent: Record<"no" | "en", Record<LegalType, LegalDocument>> = {
         {
           title: "9. Children",
           body:
-            "R4 is not designed to collect personal data from children and contains no account, social functionality, or sharing of user content between users.",
+            "R4 is not designed to collect personal data from children. The public library has no user accounts or direct communication between users; contributions are moderated before publication.",
         },
         {
           title: "10. Changes",
@@ -228,7 +228,7 @@ const legalContent: Record<"no" | "en", Record<LegalType, LegalDocument>> = {
         {
           title: "4. Your content and responsibility",
           body:
-            "You are responsible for the content you create, store, copy, and use through R4. You must ensure that the content and your use of it comply with applicable law, agreements, and any rules of third-party apps or services.",
+            "You are responsible for the content you create, store, copy, and use through R4. You must ensure that the content and your use of it comply with applicable law, agreements, and any rules of third-party apps or services. Only contribute content to the public library that you are entitled to share and grant permission for public display and reuse. Harassment, threats, hateful content, spam, illegal content and personal or confidential information are not allowed. Contributions are reviewed before publication and may be rejected or removed. Report objectionable content to post@morningcoffeelabs.no.",
         },
         {
           title: "5. Third-party apps",
