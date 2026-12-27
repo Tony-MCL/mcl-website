@@ -7,7 +7,8 @@ import "./R4LibraryPage.css";
 
 type Message = { id: string; title: string; text: string; language: string; publishedAt: string; signature: string };
 type Folder = { id: string; name: string; category: string; parentId: string; messages: Message[]; children: Folder[] };
-type Pending = { id: string; folder_name: string; category: string | null; parent_name: string | null; title: string; body: string; language: string; signature: string };
+type Pending = { id: string; folder_name: string; category: string | null; parent_name: string | null; title: string; body: string; language: string; signature: string; published_at: string | null };
+type Feedback = "" | "published" | "published_pending_review" | "pending";
 type Catalogue = { version: number; folders: Folder[]; siteKey: string };
 type Turnstile = {
   render: (element: HTMLElement, options: {
@@ -160,7 +161,8 @@ export default function R4LibraryPage() {
   const [verificationError, setVerificationError] = useState(false);
   const widgetRef = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
-  const [feedback, setFeedback] = useState("");
+  const [feedback, setFeedback] = useState<Feedback>("");
+  useEffect(() => { if (embedded && feedback) window.scrollTo(0, 0); }, [embedded, feedback]);
   const [error, setError] = useState("");
   const [copyStatus, setCopyStatus] = useState("");
   const [adminUser, setAdminUser] = useState<User | null>(null);
@@ -287,7 +289,7 @@ export default function R4LibraryPage() {
     try {
       await api("moderate", { id, decision }, adminUser);
       await refresh(); await reloadPending(adminUser);
-      if (decision === "remove" && routeMessage === id) navigate(parentLink, {replace: true});
+      if (decision !== "approve" && routeMessage === id) navigate(parentLink, {replace: true});
     } catch (err) { setAdminError(code(err)); }
     finally { setAdminBusy(false); }
   }
@@ -310,14 +312,16 @@ export default function R4LibraryPage() {
     const folder = folderId === "new" ? newFolder.trim() : selectedFolder?.name || "";
     setBusy(true); setError(""); setFeedback("");
     try {
-      const result = await api<{status: "pending" | "published"; folderId: string; targetId: string}>("submit",
+      const result = await api<{status: "pending" | "published"; published?: boolean; folderId: string; targetId: string}>("submit",
         { category, folder, folderId: folderId === "new" ? "" : folderId, subfolder: subfolderChoice === "new" ? newSubfolder : "", subfolderId: subfolderChoice !== "new" ? subfolderChoice : "", title, text: message, language, signature, consent, token }, isAdmin ? adminUser ?? undefined : undefined);
       setTitle(""); setMessage(""); setConsent(false);
       setShowForm(false);
-      setFeedback(result.status);
-      if (result.status === "published") {
+      const isPublic = result.status === "published" || result.published === true;
+      setFeedback(result.status === "published" ? "published" : isPublic ? "published_pending_review" : "pending");
+      if (isPublic) {
         await refresh();
-        navigate(linkTo(category, result.folderId, result.targetId === result.folderId ? "" : result.targetId));
+        // Keep the embedded app at its trusted contribution URL.
+        if (!embedded) navigate(linkTo(category, result.folderId, result.targetId === result.folderId ? "" : result.targetId));
         setFolderId(result.folderId);
         setNewFolder("");
         setSubfolderChoice(result.targetId === result.folderId ? "" : result.targetId);
@@ -413,14 +417,15 @@ export default function R4LibraryPage() {
             catch (err) { setAdminError(code(err)); }
             finally { setAdminBusy(false); }
           })()}>{l("Refresh contributions", "Oppdater innsendte meldinger")}</button>
-          <h3>{l("Pending contributions", "Innsendte meldinger")} ({pending.length})</h3>
-          {!pending.length && <p>{l("Nothing awaiting approval.", "Ingen meldinger venter på godkjenning.")}</p>}
+          <h3>{l("Awaiting moderation", "Venter på moderering")} ({pending.length})</h3>
+          {!pending.length && <p>{l("Nothing awaiting moderation.", "Ingen meldinger venter på moderering.")}</p>}
           {pending.map(item => <article key={item.id} className="r4-library-message">
             <strong>{item.title}</strong><small>{[item.category ? categoryName(item.category) : "", item.parent_name, item.folder_name].filter(Boolean).join(" / ")} · {languageName(item.language)}{item.signature ? " · " + signatureLabel(item.signature) : ""}</small>
+            <small>{item.published_at ? l("Visible in the public library", "Synlig i det offentlige biblioteket") : l("Not yet public", "Ikke publisert ennå")}</small>
             {item.category === "ascii-art" ? <pre className="r4-library-ascii" dir="ltr">{item.body}</pre> : <p className="r4-library-message-text">{item.body}</p>}
             <div className="r4-library-actions">
               <button type="button" className="status-button" disabled={adminBusy} onClick={() => void moderate(item.id, "approve")}>{l("Approve", "Godkjenn")}</button>
-              <button type="button" className="status-button" disabled={adminBusy} onClick={() => void moderate(item.id, "reject")}>{l("Reject", "Avvis")}</button>
+              <button type="button" className="status-button r4-library-danger" disabled={adminBusy} onClick={() => void moderate(item.id, "reject")}>{item.published_at ? l("Remove", "Fjern") : l("Reject", "Avvis")}</button>
             </div>
           </article>)}
         </>}
@@ -482,7 +487,7 @@ export default function R4LibraryPage() {
           <label className="r4-library-consent"><input type="checkbox" required checked={consent} onChange={e => setConsent(e.target.checked)} />
             <span>{l("I have the right to share this text and grant permission for public display and reuse. It does not contain personal or confidential information.", "Jeg har rett til å dele teksten og gir tillatelse til offentlig visning og gjenbruk. Den inneholder ikke personopplysninger eller konfidensiell informasjon.")}</span>
           </label>
-          {!isAdmin && <><p>{l("Contributions are reviewed before publication.", "Bidrag vurderes før publisering.")}</p>
+          {!isAdmin && <><p>{l("Contributions are published immediately, reviewed afterwards and may be removed if they do not meet our community standards.", "Bidrag publiseres umiddelbart, modereres i etterkant og kan fjernes dersom de ikke oppfyller fellesskapets retningslinjer.")}</p>
             {!siteKey ? <p role="status">{l("Submissions are currently unavailable.", "Innsending er for øyeblikket utilgjengelig.")}</p> : <div ref={widgetRef} />}
             {verificationError && <button type="button" className="status-button" onClick={() => setChallenge(v => v + 1)}>{l("Retry verification", "Prøv verifisering på nytt")}</button>}
           </>}
@@ -493,9 +498,15 @@ export default function R4LibraryPage() {
         </form>
       </LibraryModal>}
 
-      {feedback && !showForm && <LibraryModal compact title={feedback === "published" ? l("Message published", "Meldingen er publisert") : l("Thank you for contributing to the R4 message library", "Takk for ditt bidrag til å bygge R4s meldingsbibliotek")} closeLabel={l("Close", "Lukk")} busy={false} onClose={() => setFeedback("")}>
-        <p role="status">{feedback === "published" ? l("Your message is now available in the library.", "Meldingen er nå tilgjengelig i biblioteket.") : l("The message will be published as soon as a moderator has approved it.", "Meldingen blir publisert så snart en moderator har godkjent den")}</p>
-        <button type="button" className="status-button" onClick={() => setFeedback("")}>{l("Close", "Lukk")}</button>
+      {feedback && !showForm && <LibraryModal compact embedded={embedded} title={feedback === "published" ? l("Message published", "Meldingen er publisert") : l("Thank you for contributing!", "Takk for ditt bidrag!")} closeLabel={l("Close", "Lukk")} busy={false} onClose={() => setFeedback("")}>
+        <div className="r4-library-confirmation">
+          <span className="r4-library-confirmation-check" aria-hidden="true">✓</span>
+          <div role="status">
+            <p>{feedback !== "pending" ? l("Your message is now available in the community library.", "Meldingen din er nå tilgjengelig i det offentlige biblioteket.") : l("Your message has been received and is awaiting approval.", "Meldingen er mottatt og venter på godkjenning.")}</p>
+            {feedback === "published_pending_review" && <p className="r4-library-moderation-notice">{l("Your contribution will be reviewed by a moderator and may be removed if it does not meet our community standards.", "Bidraget ditt blir vurdert av en moderator og kan fjernes dersom det ikke oppfyller fellesskapets retningslinjer.")}</p>}
+          </div>
+          {embedded ? <button type="button" className="status-button" onClick={openContribution}>{l("Contribute another message", "Bidra med en ny melding")}</button> : <button type="button" className="status-button" onClick={() => setFeedback("")}>{l("Close", "Lukk")}</button>}
+        </div>
       </LibraryModal>}
 
       {editing && isAdmin && <LibraryModal title={editing.kind === "folder" ? l("Rename folder", "Endre mappenavn") : l("Edit message", "Rediger melding")} closeLabel={l("Close", "Lukk")} busy={editBusy} onClose={() => setEditing(null)}>
