@@ -109,6 +109,8 @@ const no = {
       bop: "Et fargerikt sprett- og presisjonsspill med håndbygde baner, kaotiske kjedereaksjoner og en mer spiller­vennlig reklamemodell.",
       bopAlt: "Plassholder for BOP-spillet",
       mineOppdrag: "En lettvekts web- og mobilflyt for sjekklister, bilder og dokumentasjon mellom kontor og felt – laget for små og mellomstore virksomheter som trenger kontroll uten et tungt system.",
+      dojoieStatus: "Intern testing",
+      dojoie: "Bygg gode vaner, hold oversikt over egne gjøremål og synliggjør fremgangen din – med mål og belønninger du selv definerer.",
       personalTool: "Personlig verktøy under utvikling",
       svengali: "En lokal, personlig AI-assistent som kan bygges og tilpasses rundt brukerens egne behov og arbeidsmåter – uten å være låst til én bestemt oppgave.",
     },

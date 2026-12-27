@@ -109,6 +109,8 @@ const en = {
       bop: "A colourful bounce-and-precision game with handcrafted levels, chaotic chain reactions and a more player-friendly advertising model.",
       bopAlt: "Placeholder for the BOP game",
       mineOppdrag: "A lightweight web and mobile workflow for checklists, photos and documentation between office and field – built for small and mid-sized businesses that need control without a heavy system.",
+      dojoieStatus: "Internal testing",
+      dojoie: "Build good habits, keep track of your daily tasks and see your progress – with goals and rewards you define yourself.",
       personalTool: "Personal tool in development",
       svengali: "A local, personal AI assistant that can be built and adapted around each user’s own needs and ways of working – without being locked to one specific task.",
     },

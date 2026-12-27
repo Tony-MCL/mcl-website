@@ -183,6 +183,10 @@ const HomePage: React.FC = () => {
             <div className="current-media elkrafttorget-media"><img src={`${assetBase}elkrafttorget_icon_light.png`} alt="ElKraftTorget" /></div>
             <div className="current-copy"><span className="project-number">03</span><span className="section-kicker">{t("homeNew.now.workTool")}</span><h3>ElKraftTorget</h3><p>{t("elkrafttorget.home")}</p></div>
           </Link>
+          <article className="current-project current-project-dojoie">
+            <div className="current-media"><img src={`${assetBase}dojoie-icon.png`} alt="" /></div>
+            <div className="current-copy"><span className="project-number">04</span><span className="section-kicker">{t("homeNew.now.dojoieStatus")}</span><h3>Dojoie</h3><p>{t("homeNew.now.dojoie")}</p></div>
+          </article>
         </div>
       </section>
 
