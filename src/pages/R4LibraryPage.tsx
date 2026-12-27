@@ -71,8 +71,8 @@ async function api<T>(action: string, body?: object, user?: User): Promise<T> {
   return result as T;
 }
 
-function LibraryModal({ title, closeLabel, busy, onClose, children, compact = false, embedded = false }: {
-  title: string; closeLabel: string; busy: boolean; onClose: () => void; children: React.ReactNode; compact?: boolean; embedded?: boolean;
+function LibraryModal({ title, closeLabel, busy, onClose, children, compact = false, embedded = false, showClose = true }: {
+  title: string; closeLabel: string; busy: boolean; onClose: () => void; children: React.ReactNode; compact?: boolean; embedded?: boolean; showClose?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = React.useId();
@@ -90,13 +90,20 @@ function LibraryModal({ title, closeLabel, busy, onClose, children, compact = fa
     <div className="r4-library-modal-inner">
       <header className="r4-library-modal-header">
         <h2 id={titleId}>{title}</h2>
-        <button type="button" className="r4-library-close" aria-label={closeLabel} disabled={busy} onClick={onClose}>×</button>
+        {showClose && <button type="button" className="r4-library-close" aria-label={closeLabel} disabled={busy} onClick={onClose}>×</button>}
       </header>
       {children}
     </div>
   </dialog>;
 }
 const libraryBase = "/r4/library";
+// Updated native apps opt in explicitly; ordinary web visitors never issue these commands.
+// The native navigation delegate consumes these exact HTTPS navigations without loading them.
+function signalNativeContribution(action: "complete" | "close") {
+  const url = new URL(window.location.href);
+  url.searchParams.set("nativeAction", action);
+  window.location.assign(url.toString());
+}
 const categoryColors: Record<string, string> = {
   gaming: "#72a9f8", work: "#a58af5", "customer-service": "#56b89c",
   everyday: "#d6a14d", community: "#ce83b4", "ascii-art": "#65c5cd", other: "#929fb7", contribute: "#a78bfa",
@@ -133,6 +140,7 @@ export default function R4LibraryPage() {
   const navigate = useNavigate();
   const manage = new URLSearchParams(search).get("manage") === "1";
   const embedded = !manage && pathname === libraryBase && new URLSearchParams(search).get("app") === "contribute";
+  const nativeContribution = embedded && new URLSearchParams(search).get("native") === "1";
   const path = pathname.slice(libraryBase.length).split("/").filter(Boolean);
   const [routeCategory = "", routeFolder = "", routePart = "", routeFourth = "", routeFifth = ""] = path;
   const routeSubfolder = routePart === "message" ? "" : routePart;
@@ -162,7 +170,15 @@ export default function R4LibraryPage() {
   const widgetRef = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>("");
-  useEffect(() => { if (embedded && feedback) window.scrollTo(0, 0); }, [embedded, feedback]);
+  useEffect(() => {
+    if (!embedded || !feedback) return;
+    window.scrollTo(0, 0);
+    if (nativeContribution) signalNativeContribution("complete");
+  }, [embedded, feedback, nativeContribution]);
+  function closeConfirmation() {
+    if (nativeContribution) signalNativeContribution("close");
+    else setFeedback("");
+  }
   const [error, setError] = useState("");
   const [copyStatus, setCopyStatus] = useState("");
   const [adminUser, setAdminUser] = useState<User | null>(null);
@@ -498,14 +514,14 @@ export default function R4LibraryPage() {
         </form>
       </LibraryModal>}
 
-      {feedback && !showForm && <LibraryModal compact embedded={embedded} title={feedback === "published" ? l("Message published", "Meldingen er publisert") : l("Thank you for contributing!", "Takk for ditt bidrag!")} closeLabel={l("Close", "Lukk")} busy={false} onClose={() => setFeedback("")}>
+      {feedback && !showForm && <LibraryModal compact embedded={embedded} showClose={false} title={feedback === "published" ? l("Message published", "Meldingen er publisert") : l("Thank you for contributing!", "Takk for ditt bidrag!")} closeLabel={l("Close", "Lukk")} busy={false} onClose={closeConfirmation}>
         <div className="r4-library-confirmation">
           <span className="r4-library-confirmation-check" aria-hidden="true">✓</span>
           <div role="status">
             <p>{feedback !== "pending" ? l("Your message is now available in the community library.", "Meldingen din er nå tilgjengelig i det offentlige biblioteket.") : l("Your message has been received and is awaiting approval.", "Meldingen er mottatt og venter på godkjenning.")}</p>
             {feedback === "published_pending_review" && <p className="r4-library-moderation-notice">{l("Your contribution will be reviewed by a moderator and may be removed if it does not meet our community standards.", "Bidraget ditt blir vurdert av en moderator og kan fjernes dersom det ikke oppfyller fellesskapets retningslinjer.")}</p>}
           </div>
-          {embedded ? <button type="button" className="status-button" onClick={openContribution}>{l("Contribute another message", "Bidra med en ny melding")}</button> : <button type="button" className="status-button" onClick={() => setFeedback("")}>{l("Close", "Lukk")}</button>}
+          <button type="button" className="status-button" onClick={closeConfirmation}>{l("Close", "Lukk")}</button>
         </div>
       </LibraryModal>}
 
