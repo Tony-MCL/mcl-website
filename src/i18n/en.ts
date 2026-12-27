@@ -1201,6 +1201,27 @@ const en = {
     },
   },
 
+  dojoiePage: {
+    tagline: "Small steps. Your own progress.",
+    lead: "Dojoie helps you bring structure to everyday life and find motivation on your own terms. Create your own tasks, see your effort over time and set goals you actually want to reach.",
+    free: "Free, with no ads or subscriptions.",
+    statusTitle: "Currently in testing",
+    statusBody: "Dojoie is being tested before its public release. Download links will be added when the app is ready to launch.",
+    tasksTitle: "Build your routines",
+    tasksBody: "Create tasks and habits, plan recurring activities and set optional reminders. You decide what matters in your everyday life.",
+    progressTitle: "See your own progress",
+    progressBody: "Each completion earns XP that makes your effort visible over time. You keep the XP you have earned when you take a break or spend credits.",
+    rewardsTitle: "Your own rewards",
+    rewardsBody: "Earn credits by completing tasks. Spend them on rewards you create and fulfil yourself, whether that's a little extra free time or something you have been wanting.",
+    fundTitle: "Make room for thoughtful choices",
+    fundBody: "If a reward costs money, you can also use the optional reward fund to record what you have set aside yourself. Dojoie keeps track; it does not hold, transfer or pay out money.",
+    privateTitle: "On your own terms",
+    privateBody: "Dojoie works offline, without an account or bank connection. Tasks, history and rewards are stored locally on your device.",
+    promise: "No penalties for days when you cannot do everything.",
+    privacy: "Privacy policy",
+    terms: "Terms of use",
+  },
+
   qrGenerator: {
     title: "QR generator",
     tagline:

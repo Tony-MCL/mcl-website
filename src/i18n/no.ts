@@ -1201,6 +1201,27 @@ const no = {
     },
   },
 
+  dojoiePage: {
+    tagline: "Små steg. Din egen fremgang.",
+    lead: "Dojoie hjelper deg med å skape struktur i hverdagen og finne motivasjon på dine egne premisser. Lag dine egne gjøremål, følg innsatsen over tid og sett deg mål du faktisk har lyst til å nå.",
+    free: "Gratis, uten reklame eller abonnement.",
+    statusTitle: "Under testing",
+    statusBody: "Dojoie testes før offentlig publisering. Nedlastingslenker kommer når appen er klar for lansering.",
+    tasksTitle: "Gode rutiner",
+    tasksBody: "Opprett gjøremål og vaner, planlegg gjentakelser og bruk valgfrie påminnelser. Du bestemmer selv hva som er viktig i din hverdag.",
+    progressTitle: "Se din egen fremgang",
+    progressBody: "Hver gjennomføring gir XP som synliggjør innsatsen din over tid. Du mister ikke opptjent XP når du tar en pause eller bruker credits.",
+    rewardsTitle: "Dine egne belønninger",
+    rewardsBody: "Tjen credits ved å gjennomføre gjøremål. Bruk dem på belønninger du selv oppretter og sørger for, enten det er litt ekstra fritid eller noe du ønsker deg.",
+    fundTitle: "Plass til ønsker og bevisste valg",
+    fundBody: "Hvis en belønning koster penger, kan du også bruke den valgfrie belønningspotten til å registrere hva du selv har satt av. Dojoie holder oversikt; appen oppbevarer, overfører eller utbetaler ingen penger.",
+    privateTitle: "På dine premisser",
+    privateBody: "Dojoie fungerer uten nettforbindelse, konto eller banktilkobling. Gjøremål, historikk og belønninger lagres lokalt på enheten din.",
+    promise: "Ingen straff for dager der du ikke får gjort alt.",
+    privacy: "Personvern",
+    terms: "Brukervilkår",
+  },
+
   qrGenerator: {
     title: "QR-generator",
     tagline:

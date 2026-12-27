@@ -53,6 +53,10 @@ const SEO_BY_PATH: Record<string, SeoConfig> = {
     title: "FindBack – Save Your Location and Find Your Way Back",
     description: "Save your location with one tap and find your way back later. A simple location-saving app for travel, parking and exploring. Android and iPhone.",
   },
+  "/dojoie": {
+    title: "Dojoie – Personal Habits, Progress & Self-Defined Rewards",
+    description: "Organize your tasks and routines, track your progress and set your own rewards. Dojoie is free, works offline and requires no account. Currently in testing.",
+  },
   "/mct": {
     title: "Morning Coffee Time – Gratis og enkel timeføring",
     description: "Registrer timer, organiser egne aktiviteter og se hvor tiden går med Morning Coffee Time. Gratis webapp for personlig timeføring.",

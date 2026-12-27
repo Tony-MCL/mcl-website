@@ -30,6 +30,7 @@ import MosaicMePage from "./pages/MosaicMePage";
 import MorningCoffeeTimePage from "./pages/MorningCoffeeTimePage";
 import BopGamePage from "./pages/BopGamePage";
 import MineOppdragPage from "./pages/MineOppdragPage";
+import DojoiePage from "./pages/DojoiePage";
 import ElKraftTorgetPage from "./pages/ElKraftTorgetPage";
 import ElKraftTorgetLegalPage from "./pages/ElKraftTorgetLegalPage";
 import ElKraftTorgetDeleteAccountPage from "./pages/ElKraftTorgetDeleteAccountPage";
@@ -87,6 +88,7 @@ const AppShell: React.FC = () => {
     location.pathname === "/mct" ||
     location.pathname === "/bop" ||
     location.pathname === "/mine-oppdrag" ||
+    location.pathname === "/dojoie" ||
     location.pathname === "/elkrafttorget" ||
     location.pathname === "/receipts" ||
     location.pathname.startsWith("/receipts/") ||
@@ -120,6 +122,7 @@ const AppShell: React.FC = () => {
           <Route path="/mct" element={<MorningCoffeeTimePage />} />
           <Route path="/bop" element={<BopGamePage />} />
           <Route path="/mine-oppdrag" element={<MineOppdragPage />} />
+          <Route path="/dojoie" element={<DojoiePage />} />
           <Route path="/elkrafttorget" element={<ElKraftTorgetPage />} />
           <Route path="/elkrafttorget/personvern" element={<ElKraftTorgetLegalPage kind="privacy" />} />
           <Route path="/elkrafttorget/brukervilkar" element={<ElKraftTorgetLegalPage kind="terms" />} />
