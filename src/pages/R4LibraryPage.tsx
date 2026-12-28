@@ -453,21 +453,21 @@ export default function R4LibraryPage() {
         <form className="r4-library-form" onSubmit={submit}>
           {embedded && loadError && <div role="alert"><p>{errorText(loadError)}</p><button type="button" className="status-button" onClick={() => void refresh()}>{l("Try again", "Prøv igjen")}</button></div>}
           {embedded && !catalogue && !loadError && <p role="status">{l("Loading library…", "Laster biblioteket…")}</p>}
-          <label>{l("Main category", "Hovedkategori")}
+          <label>{l("Main category (required)", "Hovedkategori (påkrevd)")}
             <select required value={category} onChange={e => chooseCategory(e.target.value)}>
               <option value="">{l("Choose a category", "Velg hovedkategori")}</option>
               {categories.map(([id, english, norwegian]) => <option key={id} value={id}>{l(english, norwegian)}</option>)}
             </select>
           </label>
           {category && <>
-            <label>{l("Folder", "Mappe")}
+            <label>{l("Folder (required)", "Mappe (påkrevd)")}
               <select required value={folderId} onChange={e => chooseFolder(e.target.value)}>
                 <option value="" disabled>{l("Select a folder", "Velg mappe")}</option>
                 {categoryFolders.map(folder => <option key={folder.id} value={folder.id}>{folder.name}</option>)}
                 <option value="new">{l("+ Create a new folder", "+ Opprett ny mappe")}</option>
               </select>
             </label>
-            {folderId === "new" && <label>{l("New folder name", "Navn på ny mappe")}
+            {folderId === "new" && <label>{l("New folder name (required)", "Navn på ny mappe (påkrevd)")}
               <input required maxLength={80} value={newFolder} onChange={e => setNewFolder(e.target.value)} placeholder={l("e.g. Kingshot", "f.eks. Kingshot")} />
             </label>}
             {folderId && <>
@@ -478,12 +478,12 @@ export default function R4LibraryPage() {
                 {selectedFolder?.children.map(child => <option key={child.id} value={child.id}>{child.name}</option>)}
               </select>
             </label>
-            {subfolderChoice === "new" && <label>{l("New subfolder name", "Navn på ny undermappe")}
+            {subfolderChoice === "new" && <label>{l("New subfolder name (required)", "Navn på ny undermappe (påkrevd)")}
               <input required maxLength={80} value={newSubfolder} onChange={e => setNewSubfolder(e.target.value)} placeholder={l("e.g. Alliance management", "f.eks. Allianseledelse")} />
             </label>}
             </>}
           </>}
-          <label>{l("Message title", "Meldingstittel")}
+          <label>{l("Message title (required)", "Meldingstittel (påkrevd)")}
             <input required maxLength={120} value={title} onChange={e => setTitle(e.target.value)} />
             {title.length > 120 && <small role="alert">{l("Shorten the title to 120 characters or fewer.", "Forkort tittelen til maks 120 tegn.")}</small>}
           </label>
@@ -491,18 +491,18 @@ export default function R4LibraryPage() {
             <input maxLength={60} value={signature} onChange={e => setSignature(e.target.value)} placeholder={l("Your Alias", "Ditt alias")} />
             <small>{l("Your signature is public and searchable. Use a nickname, not private contact information. Signatures are not unique or verified.", "Signaturen vises offentlig og er søkbar. Bruk et kallenavn, ikke privat kontaktinformasjon. Signaturer er ikke unike eller verifiserte.")}</small>
           </label>
-          <label>{l("Message language", "Meldingsspråk")}
+          <label>{l("Message language (required)", "Meldingsspråk (påkrevd)")}
             <select value={language} onChange={e => setLanguage(e.target.value)}>
               {langs.map(([id, name]) => <option key={id} value={id}>{id === "other" ? l("Other", "Annet") : name}</option>)}
             </select>
           </label>
-          <label>{l("Message", "Melding")}
+          <label>{l("Message (required)", "Melding (påkrevd)")}
             <textarea className={category === "ascii-art" ? "r4-library-ascii-input" : undefined} required rows={6} maxLength={4000} value={message} onChange={e => setMessage(e.target.value)} />
             <small>{message.length} / 4000</small>
             {message.length > 4000 && <small role="alert">{l("Shorten the message to 4000 characters or fewer before submitting.", "Forkort meldingen til maks 4000 tegn før innsending.")}</small>}
           </label>
           <label className="r4-library-consent"><input type="checkbox" required checked={consent} onChange={e => setConsent(e.target.checked)} />
-            <span>{l("I have the right to share this text and grant permission for public display and reuse. It does not contain personal or confidential information.", "Jeg har rett til å dele teksten og gir tillatelse til offentlig visning og gjenbruk. Den inneholder ikke personopplysninger eller konfidensiell informasjon.")}</span>
+            <span>{l("I have the right to share this text and grant permission for public display and reuse. It does not contain personal or confidential information. (required)", "Jeg har rett til å dele teksten og gir tillatelse til offentlig visning og gjenbruk. Den inneholder ikke personopplysninger eller konfidensiell informasjon. (påkrevd)")}</span>
           </label>
           {!isAdmin && <><p>{l("Contributions are published immediately, reviewed afterwards and may be removed if they do not meet our community standards.", "Bidrag publiseres umiddelbart, modereres i etterkant og kan fjernes dersom de ikke oppfyller fellesskapets retningslinjer.")}</p>
             {!siteKey ? <p role="status">{l("Submissions are currently unavailable.", "Innsending er for øyeblikket utilgjengelig.")}</p> : <div ref={widgetRef} />}
