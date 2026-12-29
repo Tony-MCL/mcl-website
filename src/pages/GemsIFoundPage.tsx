@@ -7,7 +7,7 @@ const asset = (name: string) => `${assetBase}gems-i-found/${name}.webp`;
 
 // Add official public store URLs here when each store listing is live.
 const storeLinks: { android: string | null; ios: string | null } = {
-  android: null,
+  android: "https://play.google.com/store/apps/details?id=no.morningcoffeelabs.gemsifound",
   ios: null,
 };
 
