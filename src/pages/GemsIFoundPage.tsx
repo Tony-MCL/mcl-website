@@ -74,8 +74,16 @@ const GemsIFoundPage: React.FC = () => {
           <p className="gems-free">{c.free}</p>
           {hasStoreLinks ? (
             <div className="gems-store-links">
-              {storeLinks.android && <a className="primary-button" href={storeLinks.android}>{c.google}</a>}
-              {storeLinks.ios && <a className="primary-button" href={storeLinks.ios}>{c.apple}</a>}
+              {storeLinks.android && (
+                <a className="receipt-store-badge-link" href={storeLinks.android} target="_blank" rel="noopener noreferrer" aria-label={`Gems I Found – ${c.google}`}>
+                  <img className="receipt-store-badge-image" src={`${assetBase}google-play-badge-${lang === "en" ? "en" : "no"}.svg`} alt={c.google} />
+                </a>
+              )}
+              {storeLinks.ios && (
+                <a className="receipt-store-badge-link" href={storeLinks.ios} target="_blank" rel="noopener noreferrer" aria-label={`Gems I Found – ${c.apple}`}>
+                  <img className="receipt-store-badge-image" src={`${assetBase}app-store-badge-${lang === "en" ? "en" : "no"}.svg`} alt={c.apple} />
+                </a>
+              )}
               {!storeLinks.android && <span>{c.google} · {c.launch}</span>}
               {!storeLinks.ios && <span>{c.apple} · {c.launch}</span>}
             </div>
