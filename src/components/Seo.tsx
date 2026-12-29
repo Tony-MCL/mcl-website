@@ -53,6 +53,10 @@ const SEO_BY_PATH: Record<string, SeoConfig> = {
     title: "FindBack – Save Your Location and Find Your Way Back",
     description: "Save your location with one tap and find your way back later. A simple location-saving app for travel, parking and exploring. Android and iPhone.",
   },
+  "/gems-i-found": {
+    title: "Gems I Found – Your Private Guide to Places",
+    description: "Save your favourite places and discoveries with photos, notes, ratings and a personal map. Recommendations from you, for you. For iOS and Android.",
+  },
   "/dojoie": {
     title: "Dojoie – Personal Habits, Progress & Self-Defined Rewards",
     description: "Organize your tasks and routines, track your progress and set your own rewards. Dojoie is free, works offline and requires no account. Currently in testing.",

@@ -158,6 +158,7 @@ const HomePage: React.FC = () => {
           <ProductCard name="Mosaic ME" description={t("homeNew.apps.mosaic")} image="mosaic_me_logo.png" imageClassName="product-logo-contain" accent="#9064e8" href="/mosaic-me" cta={t("homeNew.actions.readMore")} />
           <ProductCard name="Kvittek" description={t("homeNew.apps.kvittek")} image="kvitteklogo.png" accent="#ff9a3d" href="/receipts" cta={t("homeNew.actions.readMore")} />
           <ProductCard name="FindBack" description={t("homeNew.apps.findback")} image="findback-icon.png" imageClassName="product-logo-app-icon" accent="#087cf0" href="/findback" cta={t("homeNew.actions.readMore")} />
+          <ProductCard name="Gems I Found" description={t("homeNew.apps.gems")} image="gems-i-found/icon.webp" imageClassName="product-logo-app-icon" accent="#0e83bd" href="/gems-i-found" cta={t("homeNew.actions.readMore")} />
           <ProductCard name="husk'et" description={t("homeNew.apps.husket")} image="husketlogo.svg" accent="#ea386f" href="/husket" cta={t("homeNew.actions.readMore")} />
           <ProductCard name="Fury O" description={t("homeNew.apps.fury")} image="fury-logo.png" imageClassName="product-logo-contain" accent="#ff6b2d" href="/fury-o" cta={t("homeNew.actions.readMore")} />
           <ProductCard name="R4" description={t("homeNew.apps.r4")} image="r4-logo.png" imageClassName="product-logo-cover" accent="#a7e93d" href="/r4" cta={t("homeNew.actions.readMore")} />
@@ -198,8 +199,7 @@ const HomePage: React.FC = () => {
         <div ref={pipelineCarouselRef} className="pipeline-list">
           <article className="pipeline-item pipeline-taptoken"><span className="pipeline-index">01</span><div className="pipeline-icon" aria-hidden="true">T</div><div><h3>TapToken</h3><p>{t("homeNew.pipeline.taptoken")}</p></div><span className="pipeline-status">{t("homeNew.status.inDevelopment")}</span></article>
           <article className="pipeline-item pipeline-husket"><span className="pipeline-index">02</span><img src={`${assetBase}husketlogo.svg`} alt="" aria-hidden="true" /><div><h3>husk'et v2</h3><p>{t("homeNew.pipeline.husket")}</p></div><span className="pipeline-status">{t("homeNew.status.workingTitle")}</span></article>
-          <article className="pipeline-item pipeline-gems"><span className="pipeline-index">03</span><div className="pipeline-icon" aria-hidden="true">G</div><div><h3>Gems I Found</h3><p>{t("homeNew.pipeline.gems")}</p></div><span className="pipeline-status">{t("homeNew.status.concept")}</span></article>
-          <article className="pipeline-item pipeline-ideas"><span className="pipeline-index">04</span><div className="pipeline-icon" aria-hidden="true">+</div><div><h3>{t("homeNew.pipeline.ideasTitle")}</h3><p>{t("homeNew.pipeline.ideas")}</p></div><Link className="pipeline-status pipeline-link" to="/idebank">{t("homeNew.actions.visit")}</Link></article>
+          <article className="pipeline-item pipeline-ideas"><span className="pipeline-index">03</span><div className="pipeline-icon" aria-hidden="true">+</div><div><h3>{t("homeNew.pipeline.ideasTitle")}</h3><p>{t("homeNew.pipeline.ideas")}</p></div><Link className="pipeline-status pipeline-link" to="/idebank">{t("homeNew.actions.visit")}</Link></article>
         </div>
       </section>
 

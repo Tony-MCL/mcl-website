@@ -1,0 +1,102 @@
+.gems-page {
+  max-width: 1080px;
+}
+
+.gems-page .gems-hero {
+  overflow: hidden;
+  padding: 0;
+  background: var(--mcl-surface);
+}
+
+.gems-hero-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1440 / 617;
+  object-fit: cover;
+  object-position: center;
+}
+
+.gems-hero-copy {
+  padding: clamp(1.5rem, 4.5vw, 2.75rem);
+}
+
+.gems-free {
+  color: var(--mcl-text);
+  font-weight: 700;
+  margin: 1.3rem 0;
+}
+
+.gems-launch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .35rem;
+  color: var(--mcl-text-dim);
+}
+
+.gems-launch strong {
+  color: var(--mcl-text);
+}
+
+.gems-store-links, .gems-support {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: .9rem 1.25rem;
+}
+
+.gems-showcase {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+
+.gems-feature {
+  margin: 0;
+  padding: 1rem;
+  min-width: 0;
+  border: 1px solid var(--mcl-border);
+  border-radius: 22px;
+  background: var(--mcl-surface);
+  box-shadow: var(--mcl-shadow);
+}
+
+.gems-feature img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 300px;
+  margin: 0 auto;
+  border-radius: 13px;
+}
+
+.gems-feature h2 {
+  color: var(--mcl-text);
+  font-size: clamp(1.12rem, 2vw, 1.4rem);
+  margin: 1.1rem 0 .4rem;
+  line-height: 1.3;
+}
+
+.gems-feature p {
+  color: var(--mcl-text-dim);
+  line-height: 1.55;
+  margin: 0;
+}
+
+.gems-page .gems-private {
+  background: linear-gradient(135deg, color-mix(in srgb, #0c83ba 12%, var(--mcl-surface)), var(--mcl-surface));
+}
+
+.gems-page .gems-private strong {
+  color: var(--mcl-text);
+}
+
+@media (max-width: 660px) {
+  .gems-hero-image { aspect-ratio: 16 / 10; }
+  .gems-showcase { grid-template-columns: minmax(0, 1fr); }
+  .gems-feature { padding: 1.25rem; }
+  .gems-feature img { max-width: 290px; }
+}
