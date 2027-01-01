@@ -334,6 +334,12 @@ const AdminPage: React.FC<{ archive?: boolean }> = ({ archive = false }) => {
 
       {!archive ? <>
       <section style={{ ...cardStyle, marginBottom: "1rem" }}>
+        <h2 style={{ marginTop: 0 }}>Morning Coffee Time – Kundeadministrasjon</h2>
+        <p>Administrer bedriftskunder, fakturaforespørsler og lisenser. Krever MCL-administratortilgang i MCT.</p>
+        <a className="primary-button admin-action admin-action-primary" href="https://mct.morningcoffeelabs.no/?mcl-admin=1">Åpne kundeadministrasjon</a>
+      </section>
+
+      <section style={{ ...cardStyle, marginBottom: "1rem" }}>
         <h2 style={{ marginTop: 0 }}>R4 Community Message Library</h2>
         <p>Godkjenn brukerbidrag, publiser egne meldinger og administrer meldinger, mapper og signaturer.</p>
         <Link className="primary-button admin-action admin-action-primary" to="/r4/library?manage=1">Åpne moderatorgrensesnitt</Link>
